@@ -35,6 +35,7 @@ import {
   checkpointAfter,
   earnsNova,
   gainShield,
+  shieldAfterHit,
   baubleScore,
   baubleRadius,
   fieldRadius,
@@ -1327,7 +1328,7 @@ function shootPlayer(off = 0, o = {}) {
   if (o.kind === 'homing') SFX.missile();
   else SFX.shoot();
 }
-// ---------- weapon power-ups: laser, homing missiles, spread shot (lost when the rocket is hit) ----------
+// ---------- weapon power-ups: laser, homing missiles, spread shot (a hit costs the power-up instead of a shield point) ----------
 const WEAPONS = {
   laser: { name: 'Laser', col: [120, 235, 255], css: '#8eecff' },
   homing: { name: 'Homing missiles', col: [255, 150, 60], css: '#ffad66' },
@@ -1543,11 +1544,11 @@ const onScreen = (x, y, m = 30) => {
 
 function hurtPlayer(n, fromX, fromY) {
   if (P.inv > 0 || P.dead || G.phase === 'done') return;
-  P.shield -= n;
+  P.shield = shieldAfterHit(P.shield, n, !!P.weapon); // a power-up takes the hit and is lost; otherwise the shield does
   P.inv = HIT_INVINCIBILITY;
   P.regenT = 0;
   shake = Math.max(shake, 10);
-  loseWeapon(); // power-ups are lost on any hit
+  loseWeapon();
   const d = hyp(P.x - fromX, P.y - fromY) || 1;
   P.x += ((P.x - fromX) / d) * 26;
   P.y += ((P.y - fromY) / d) * 26;

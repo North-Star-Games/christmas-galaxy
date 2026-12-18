@@ -106,6 +106,27 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a hit while carrying a power-up costs only the power-up', async ({ page }) => {
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => {
+      const b = window.__bauble;
+      b.takeWeapon('spread');
+      b.P.inv = 0;
+      b.enemyShotTest(b.P.x - 60, b.P.y, 0, 400);
+    });
+    await expect.poll(() => game(page, () => window.__bauble.P.weapon)).toBeNull();
+    expect(await game(page, () => window.__bauble.P.shield)).toBe(6);
+    // without a power-up the next hit takes a shield point
+    await game(page, () => {
+      const b = window.__bauble;
+      b.P.inv = 0;
+      b.enemyShotTest(b.P.x - 60, b.P.y, 0, 400);
+    });
+    await expect.poll(() => game(page, () => window.__bauble.P.shield)).toBe(5);
+    expect(errors).toEqual([]);
+  });
+
   test('a destroyed rocket is game over with continues', async ({ page }) => {
     test.setTimeout(30_000);
     await openGame(page);

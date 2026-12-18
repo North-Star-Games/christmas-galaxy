@@ -35,7 +35,8 @@ and its tests together, and update this page.
   rocket wipes out the enemies and enemy shots it touches (the rest are destroyed when it ends) and gives the same 1.1 s
   of invincibility as a hit.
 - **Weapon power-ups:** one per bauble, at a random time and place: laser (continuous scorching beam), homing missiles,
-  spread shot. Lost on any hit, and reset at the start of a level.
+  spread shot. A hit while carrying one costs only the power-up, not a shield point (it still gives the 1.1 s of
+  invincibility); the power-ups are also reset at the start of a level.
 
 ## Enemies
 

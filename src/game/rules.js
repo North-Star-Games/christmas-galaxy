@@ -35,6 +35,9 @@ export const earnsNova = (freedTotal) => freedTotal > 0 && freedTotal % BAUBLES_
 /** Shield after gaining n points (freed bauble, level bonus), capped at the maximum. */
 export const gainShield = (shield, n = 1, max = MAX_SHIELD) => Math.min(max, shield + n);
 
+/** Shield after a hit worth n points: a carried weapon power-up takes the hit instead (it is lost, the shield is not). */
+export const shieldAfterHit = (shield, n = 1, hasWeapon = false) => (hasWeapon ? shield : shield - n);
+
 /** Points for freeing a bauble in level L. */
 export const baubleScore = (L) => 1000 * L;
 export const GENERATOR_SCORE = 500;
