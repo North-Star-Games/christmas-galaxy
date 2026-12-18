@@ -22,6 +22,12 @@ The rule of thumb: anything that is a number or a decision about the game (how m
 fast, when a nova is earned) belongs in `rules.js` with a unit test, and `main.js` calls it. Anything that draws,
 listens to input or keeps per-frame state stays in `main.js`.
 
+**Audio and screen locks.** iPadOS cuts the Web Audio context off when the screen locks or the app goes to the
+background: it comes back `interrupted`, or `running` but silent, and `resume()` does not reliably fix it. So
+`audio.js` marks the context stale whenever the page is hidden (or the context leaves `running` by itself), and the
+next tap, click or key press closes it and builds a fresh one (`watchAudioLifecycle`). The game pauses when hidden, so
+that tap is usually the Resume button.
+
 ## The engine (`src/main.js`)
 
 `main.js` is organised in sections marked `// ---------- name ----------`:

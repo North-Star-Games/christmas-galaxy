@@ -8,44 +8,96 @@ let AC = null,
   musG,
   noiseBuf,
   thrustG,
-  muted = false;
+  muted = false,
+  // set when the context may have been cut off by the system (screen lock, app switch, call, Siri):
+  // the next user gesture then replaces the context with a fresh one
+  stale = false,
+  generation = 0;
+
+/** Builds a new audio context and its mixer graph (master, effects, music, engine hum). */
+function build() {
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  generation++;
+  stale = false;
+  MUS.next = 0; // the new context's clock starts at zero
+  master = AC.createGain();
+  master.gain.value = muted ? 0 : 0.8;
+  master.connect(AC.destination);
+  sfxG = AC.createGain();
+  sfxG.gain.value = 0.9;
+  sfxG.connect(master);
+  musG = AC.createGain();
+  musG.gain.value = 0.5;
+  musG.connect(master);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = AC.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const bp = AC.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 380;
+  bp.Q.value = 0.7;
+  thrustG = AC.createGain();
+  thrustG.gain.value = 0;
+  src.connect(bp);
+  bp.connect(thrustG);
+  thrustG.connect(sfxG);
+  src.start();
+  const ac = AC;
+  // iOS moves the context to "interrupted" (or "suspended") on its own when the screen locks
+  ac.onstatechange = () => {
+    if (ac === AC && ac.state !== 'running') stale = true;
+  };
+  if (AC.state !== 'running') AC.resume().catch(() => {});
+}
+
+/**
+ * Starts the audio, or brings it back after the system cut it off. Call from a user gesture.
+ * On iPad the context can come back from a screen lock as "interrupted", or as "running" but silent, and
+ * resume() does not reliably fix either (WebKit bugs 276016, 263627, 291892), so a context that may have
+ * been cut off is closed and replaced with a new one.
+ */
 export function initAudio() {
-  if (AC) {
-    if (AC.state === 'suspended') AC.resume();
+  if (AC && !stale && AC.state === 'running') return;
+  if (AC && !stale && AC.state === 'suspended') {
+    AC.resume().catch(() => {});
     return;
   }
+  const old = AC;
+  AC = null;
+  if (old) old.close().catch(() => {});
   try {
-    AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain();
-    master.gain.value = muted ? 0 : 0.8;
-    master.connect(AC.destination);
-    sfxG = AC.createGain();
-    sfxG.gain.value = 0.9;
-    sfxG.connect(master);
-    musG = AC.createGain();
-    musG.gain.value = 0.5;
-    musG.connect(master);
-    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = AC.createBufferSource();
-    src.buffer = noiseBuf;
-    src.loop = true;
-    const bp = AC.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 380;
-    bp.Q.value = 0.7;
-    thrustG = AC.createGain();
-    thrustG.gain.value = 0;
-    src.connect(bp);
-    bp.connect(thrustG);
-    thrustG.connect(sfxG);
-    src.start();
-    if (AC.state === 'suspended') AC.resume();
+    build();
   } catch (e) {
-    AC = null;
+    AC = thrustG = null;
   }
 }
+
+/**
+ * Keeps the audio alive across screen locks and app switches: marks the context stale while the page is
+ * hidden and brings the sound back on the first tap, click or key press after that.
+ */
+export function watchAudioLifecycle() {
+  const markStale = () => {
+    if (AC) stale = true;
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) markStale();
+  });
+  window.addEventListener('pagehide', markStale);
+  const onGesture = () => {
+    if (AC && (stale || AC.state !== 'running')) initAudio();
+  };
+  // touchend, click and keydown count as user activation in WebKit; pointerdown/touchstart do not
+  for (const ev of ['touchend', 'pointerup', 'click', 'keydown'])
+    window.addEventListener(ev, onGesture, { capture: true, passive: true });
+}
+
+/** For tests: the context's state and how many contexts have been built. */
+export const audioInfo = () => ({ state: AC ? AC.state : 'none', stale, generation });
+
 function tone(type, f0, f1, dur, vol, delay = 0, dest = sfxG) {
   if (!AC || muted) return;
   const t = AC.currentTime + delay,
@@ -187,5 +239,5 @@ export function setMuted(m) {
 }
 /** Engine hum volume from the rocket's thrust (0 to 1). */
 export function setThrust(v) {
-  if (thrustG) thrustG.gain.setTargetAtTime(v * 0.09, AC.currentTime, 0.05);
+  if (thrustG && AC) thrustG.gain.setTargetAtTime(v * 0.09, AC.currentTime, 0.05);
 }
