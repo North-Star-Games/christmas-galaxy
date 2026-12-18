@@ -18,7 +18,7 @@ import {
 } from './lib/math.js';
 import { fbm } from './lib/noise.js';
 import { paintSky } from './lib/sky.js';
-import { COL, SKIES, skyFor, NEB_PAL, baubleLook, lastLook, crystalFor } from './game/palettes.js';
+import { COL, SKIES, skyFor, NEB_PAL, baubleLook, lastLook, crystalFor, tridentFor } from './game/palettes.js';
 import {
   TREE_SLOTS,
   TREE_ROWS,
@@ -748,12 +748,25 @@ function makeStation(x, y, i, L, rr) {
     .slice(0, guardedCount(L, i))
     .map((q) => q[1]);
   const wards = [],
-    whp = wardHp(L);
+    whp = wardHp(L),
+    tri = tridentFor(L, i);
   for (const gn of guarded) {
     gn.rot = rr() * TAU;
     gn.pattern = wardPattern(WARDS_PER_GENERATOR, rr);
     for (let k = 0; k < WARDS_PER_GENERATOR; k++) {
-      const w = { host: gn, ang0: 0, ang: 0, orbitR: 0, x: 0, y: 0, hp: whp, max: whp, hitT: 0, spin: rr() * TAU };
+      const w = {
+        host: gn,
+        ang0: 0,
+        ang: 0,
+        orbitR: 0,
+        x: 0,
+        y: 0,
+        hp: whp,
+        max: whp,
+        hitT: 0,
+        spin: rr() * TAU,
+        c: tri,
+      };
       gn.wards.push(w);
       wards.push(w);
     }
@@ -1431,7 +1444,7 @@ function laserTick(dt) {
       hit.k === 'gen' || hit.k === 'bubble'
         ? hit.o.c.glow
         : hit.k === 'ward'
-          ? hit.o.host.c.glow
+          ? hit.o.c.glow
           : hit.k === 'field'
             ? COL.cyan
             : WEAPONS.laser.col,
@@ -2071,7 +2084,7 @@ function updateBullets(dt) {
             dead = true;
             w.hp -= b.dmg;
             w.hitT = 0.12;
-            sparks(b.x, b.y, 4, w.host.c.glow, 140, 7, 0.3);
+            sparks(b.x, b.y, 4, w.c.glow, 140, 7, 0.3);
             SFX.hit();
             G.score += 10;
             if (w.hp <= 0) killWard(s, w);
@@ -2144,12 +2157,12 @@ function updateBullets(dt) {
 }
 function killWard(s, w) {
   w.hp = 0;
-  explode(w.x, w.y, 30, w.host.c.glow);
+  explode(w.x, w.y, 30, w.c.glow);
   sparks(w.x, w.y, 14, COL.white, 220, 8, 0.5);
   SFX.boom();
   shake = Math.max(shake, 8);
   G.score += WARD_SCORE;
-  popText(w.x, w.y - 22, '+' + WARD_SCORE, w.host.c.txt);
+  popText(w.x, w.y - 22, '+' + WARD_SCORE, w.c.txt);
   const gn = w.host;
   if (!guardedGen(gn)) {
     ring(gn.x, gn.y, BUBBLE_R, BUBBLE_R * 2.4, `rgba(${gn.c.core},1)`, 0.6, 5);
@@ -2752,7 +2765,7 @@ function drawStation(s) {
         x0 = w.x + ux * (WARD_R + 4),
         y0 = w.y + uy * (WARD_R + 4),
         len = d - WARD_R - 4 - BUBBLE_R;
-      g.strokeStyle = `rgba(${gn.c.beam},.22)`;
+      g.strokeStyle = `rgba(${w.c.beam},.22)`;
       g.lineWidth = 7;
       g.beginPath();
       g.moveTo(x0, y0);
@@ -2760,11 +2773,11 @@ function drawStation(s) {
       g.stroke();
       g.setLineDash([6, 9]);
       g.lineDashOffset = -t * 60;
-      g.strokeStyle = `rgba(${gn.c.core},.85)`;
+      g.strokeStyle = `rgba(${w.c.core},.85)`;
       g.lineWidth = 2;
       g.stroke();
       g.setLineDash([]);
-      dg(glow(gn.c.glow), x0 + ux * len, y0 + uy * len, 12);
+      dg(glow(w.c.glow), x0 + ux * len, y0 + uy * len, 12);
     }
     g.globalCompositeOperation = 'source-over';
   }
@@ -2805,61 +2818,160 @@ function drawBubble(gn) {
   g.stroke();
   g.restore();
 }
-// a shield generator: a small spinning silver snowflake with a glowing core in its generator's colour
+// a shield generator: a metal trident head, like a piece of space gear, with glowing circuit traces; it points its
+// prongs at the bubble it powers
+const TRIDENT_HALF = [
+  [-6, 0],
+  [-6, -6],
+  [-3, -13],
+  [2, -16],
+  [14, -15.5],
+  [16, -18.5],
+  [23, -12.5],
+  [13, -10.5],
+  [6.5, -9],
+  [7, -3.2],
+  [17, -3.2],
+  [16, -6.5],
+  [29, 0],
+];
+const TRIDENT = TRIDENT_HALF.concat(
+  TRIDENT_HALF.slice(1, -1)
+    .reverse()
+    .map(([x, y]) => [x, -y]),
+);
+const tracePath = (pts) => {
+  g.beginPath();
+  pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+};
 function drawWard(w) {
   const t = G.t,
-    C = w.host.c,
-    flash = w.hitT > 0;
+    C = w.c,
+    flash = w.hitT > 0,
+    a = Math.atan2(w.host.y - w.y, w.host.x - w.x) + Math.sin(t * 1.3 + w.spin) * 0.1;
   g.save();
   g.translate(w.x, w.y);
   g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.55;
   dg(glow(C.glow), 0, 0, 30 + 4 * Math.sin(t * 5 + w.spin));
+  g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  g.save();
-  g.rotate(w.spin);
-  g.lineCap = 'round';
-  for (const [col, lw] of [
-    ['rgba(20,20,60,.55)', 6.5],
-    [flash ? '#fff' : '#dfe9ff', 3.2],
-  ]) {
-    g.strokeStyle = col;
-    g.lineWidth = lw;
-    g.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * TAU,
-        ca = Math.cos(a),
-        sa = Math.sin(a);
-      g.moveTo(ca * 5, sa * 5);
-      g.lineTo(ca * 19, sa * 19);
-      // a little fork on every arm
-      const bx = ca * 13,
-        by = sa * 13;
-      g.moveTo(bx, by);
-      g.lineTo(bx + Math.cos(a + 0.7) * 6, by + Math.sin(a + 0.7) * 6);
-      g.moveTo(bx, by);
-      g.lineTo(bx + Math.cos(a - 0.7) * 6, by + Math.sin(a - 0.7) * 6);
-    }
-    g.stroke();
-  }
-  g.restore();
-  const gr = g.createRadialGradient(-2, -2, 1, 0, 0, 8);
-  gr.addColorStop(0, '#fff');
-  gr.addColorStop(0.5, flash ? '#fff' : C.lt);
-  gr.addColorStop(1, C.md);
-  g.fillStyle = gr;
+  g.rotate(a);
+  g.scale(0.95, 0.95);
+  g.translate(-3, 0);
+  // engine pod at the back, with a flickering thruster
+  g.globalCompositeOperation = 'lighter';
+  dg(glow(C.glow), -22, 0, 14 + 3 * Math.sin(t * 23 + w.spin));
+  g.globalCompositeOperation = 'source-over';
+  const pod = g.createLinearGradient(0, -6, 0, 6);
+  pod.addColorStop(0, flash ? '#fff' : C.lt);
+  pod.addColorStop(0.45, flash ? '#fff' : C.md);
+  pod.addColorStop(1, C.dk);
+  g.fillStyle = pod;
   g.beginPath();
-  g.arc(0, 0, 7.5, 0, TAU);
+  g.moveTo(-5, -5.5);
+  g.lineTo(-17, -5.5);
+  g.quadraticCurveTo(-22, -5.5, -22, 0);
+  g.quadraticCurveTo(-22, 5.5, -17, 5.5);
+  g.lineTo(-5, 5.5);
+  g.closePath();
   g.fill();
+  g.strokeStyle = C.edge;
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.fillStyle = C.edge;
+  g.fillRect(-15, -5.5, 1.6, 11);
+  g.fillRect(-11, -5.5, 1.6, 11);
+  // the head: a shaded metal body for a slightly 3D look
+  const body = g.createLinearGradient(0, -20, 0, 20);
+  body.addColorStop(0, flash ? '#fff' : C.lt);
+  body.addColorStop(0.35, flash ? '#fff' : C.md);
+  body.addColorStop(0.62, C.md);
+  body.addColorStop(1, C.dk);
+  tracePath(TRIDENT);
+  g.closePath();
+  g.fillStyle = body;
+  g.fill();
+  g.save();
+  g.clip();
+  // gloss along the upper edge and a dark lower bevel
+  g.fillStyle = 'rgba(255,255,255,.28)';
+  g.fillRect(-8, -21, 40, 6);
+  g.fillStyle = 'rgba(0,0,20,.25)';
+  g.fillRect(-8, 13, 40, 8);
+  // panel seams
+  g.strokeStyle = 'rgba(0,0,20,.45)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(0, -15);
+  g.lineTo(0, 15);
+  g.stroke();
+  // circuit traces with nodes, pulsing
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.65 + 0.35 * Math.sin(t * 6 + w.spin);
+  g.strokeStyle = C.circ;
+  g.fillStyle = C.circ;
+  g.lineWidth = 1.2;
+  for (const sy of [1, -1]) {
+    tracePath([
+      [-4, 0],
+      [3, sy * 5],
+      [6, sy * 12],
+      [17, sy * 12.5],
+    ]);
+    g.stroke();
+    tracePath([
+      [-3, sy * 9],
+      [2, sy * 13],
+    ]);
+    g.stroke();
+    for (const [x, y] of [
+      [6, sy * 12],
+      [17, sy * 12.5],
+      [2, sy * 13],
+    ]) {
+      g.beginPath();
+      g.arc(x, y, 1.4, 0, TAU);
+      g.fill();
+    }
+  }
+  tracePath([
+    [-4, 0],
+    [22, 0],
+  ]);
+  g.stroke();
+  g.globalAlpha = 1;
+  // a spark of power running up the centre trace to the tip
+  const k = (t * 1.6 + w.spin) % 1;
+  dg(glow(C.glow), -4 + k * 26, 0, 7);
+  g.globalCompositeOperation = 'source-over';
+  g.restore();
+  tracePath(TRIDENT);
+  g.closePath();
+  g.strokeStyle = C.edge;
+  g.lineWidth = 1.4;
+  g.stroke();
+  // glowing core where the prongs meet
+  g.globalCompositeOperation = 'lighter';
+  dg(glow(C.glow), -2, 0, 12 + 2 * Math.sin(t * 8 + w.spin));
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(-2, 0, 2.6, 0, TAU);
+  g.fill();
+  g.restore();
   // hp arc
+  g.save();
+  g.translate(w.x, w.y);
   g.strokeStyle = 'rgba(0,0,0,.35)';
   g.lineWidth = 3.5;
   g.beginPath();
-  g.arc(0, 0, 25, 0, TAU);
+  g.arc(0, 0, 30, 0, TAU);
   g.stroke();
   g.strokeStyle = `hsl(${(120 * w.hp) / w.max},90%,60%)`;
   g.lineWidth = 2.5;
   g.beginPath();
-  g.arc(0, 0, 25, -PI / 2, -PI / 2 + (TAU * w.hp) / w.max);
+  g.arc(0, 0, 30, -PI / 2, -PI / 2 + (TAU * w.hp) / w.max);
   g.stroke();
   g.restore();
 }
@@ -3473,7 +3585,7 @@ function drawHUD() {
       g.fill();
       // a dot under it for each shield generator still protecting it
       const ws = s.gens[i].wards.filter((w) => w.hp > 0);
-      g.fillStyle = s.crys.txt;
+      g.fillStyle = ws[0]?.c.txt || '#fff';
       ws.forEach((_, k) => {
         g.beginPath();
         g.arc(x + (k - (ws.length - 1) / 2) * 5.5 * u, y + 13 * u, 2 * u, 0, TAU);
@@ -3484,7 +3596,7 @@ function drawHUD() {
   // offscreen arrows: everything that can be destroyed now
   if (s && G.phase === 'fight') {
     for (const gn of s.gens) if (gn.hp > 0 && !guardedGen(gn)) arrowTo(gn.x, gn.y, gn.c.txt);
-    for (const w of liveWards(s)) arrowTo(w.x, w.y, '#e8f0ff');
+    for (const w of liveWards(s)) arrowTo(w.x, w.y, w.c.txt);
   }
   if (G.phase === 'exit') arrowTo(exitGate.x, exitGate.y, '#ffcf4a');
   for (const p of pickups) if (p.k === 'weapon') arrowTo(p.x, p.y, WEAPONS[p.w].css);

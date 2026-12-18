@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SKIES, skyFor, baubleLook, lastLook, crystalFor } from '../../src/game/palettes.js';
+import { SKIES, skyFor, baubleLook, lastLook, crystalFor, tridentFor } from '../../src/game/palettes.js';
 import { baubleCount } from '../../src/game/rules.js';
 
 describe('per-level looks', () => {
@@ -22,6 +22,14 @@ describe('per-level looks', () => {
     for (let L = 1; L <= 30; L++) {
       const n = Math.min(baubleCount(L), 8);
       const hues = Array.from({ length: n }, (_, i) => crystalFor(L, i).hue);
+      expect(new Set(hues).size).toBe(n);
+    }
+  });
+
+  it('gives every bauble of a level different shield generator colours', () => {
+    for (let L = 1; L <= 30; L++) {
+      const n = baubleCount(L);
+      const hues = Array.from({ length: n }, (_, i) => tridentFor(L, i).hue);
       expect(new Set(hues).size).toBe(n);
     }
   });

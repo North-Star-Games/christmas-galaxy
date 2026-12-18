@@ -51,9 +51,10 @@ and its tests together, and update this page.
 ## Shield generators
 
 - From the second tree row up, some force field generators hide inside a shield bubble powered by **3 shield
-  generators**: small spinning silver snowflakes with a core in the generator's colour, linked to the bubble by thin
-  pulsing beams. The bubble stops every shot (bullets, laser, missiles) until all three are destroyed; then the
-  generator can be destroyed as usual.
+  generators**: metal trident heads with a slightly 3D, space-gear look (an engine pod at the back, glowing circuit
+  traces), their prongs facing the generator they protect and linked to its bubble by thin pulsing beams. Each bauble
+  of a level gives its tridents a different colour. The bubble stops every shot (bullets, laser, missiles) until all
+  three are destroyed; then the generator can be destroyed as usual.
 - Protected generators per bauble: none on the bottom row (levels 1-8), 1 on levels 9-15, 2 on 16-21, 3 on 22-26, 4 on
   27-29 and 5 on the topper (level 30), the same for every bauble of a level.
 - The three shield generators of a generator sit unevenly around it, in angle and distance. They are weaker than a
@@ -65,7 +66,7 @@ and its tests together, and update this page.
 
 - Generators and shield generators never touch each other, the force field or the bauble: every one keeps at least 44
   units from the field and 60 units from any other generator group, so the rocket (28 wide) can fly between them. A
-  shield generator keeps at least 40 units from its own generator's bubble and 44 from its siblings.
+  shield generator keeps at least 34 units from its own generator's bubble and 44 from its siblings.
 - A generator's beam to the field never runs through another generator or shield generator.
 - They all orbit the bauble together, like one wheel, so the layout never overlaps as they turn.
 - They stay within the rocket's reach (see the camera rule below). Only if a screen is too small to fit them does the
