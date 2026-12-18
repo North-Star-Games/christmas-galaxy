@@ -61,6 +61,7 @@ src/
   sw.js                 service worker (offline cache), stamped with a build id
   styles.css            menus and HUD
   game/rules.js         game rules and difficulty curves (pure, unit tested)
+  game/layout.js        where the generators and shield generators sit, without overlaps
   game/palettes.js      sky, bauble and crystal colours per level
   game/storage.js       saved run, checkpoint, best score, settings (localStorage)
   lib/math.js           math and geometry helpers

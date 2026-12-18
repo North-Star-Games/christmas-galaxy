@@ -85,6 +85,23 @@ describe('level layout', () => {
     expect(R.generatorSpread(30)).toEqual({ distVar: 560, angVar: 1.1 });
     expect(R.generatorHp(1)).toBe(11);
   });
+
+  it('protects one generator per bauble from the second tree row, and one more on each row above', () => {
+    const rows = [1, 9, 16, 22, 27, 30].map((L) => R.guardedCount(L, 0));
+    expect(rows).toEqual([0, 1, 2, 3, 4, 5]);
+    for (const L of levels)
+      for (let i = 0; i < R.baubleCount(L); i++) {
+        expect(R.guardedCount(L, i)).toBe(R.guardedCount(L, 0)); // the same for every bauble of a level
+        expect(R.guardedCount(L, i)).toBeLessThanOrEqual(R.generatorCount(L, i));
+      }
+    expect(R.WARDS_PER_GENERATOR).toBe(3);
+  });
+
+  it('makes shield generators weaker than the generators they protect', () => {
+    expect(R.wardHp(9)).toBe(11);
+    for (const L of levels) expect(R.wardHp(L)).toBeLessThan(R.generatorHp(L));
+    expect(R.WARD_SCORE).toBeLessThan(R.GENERATOR_SCORE);
+  });
 });
 
 describe('enemies', () => {
