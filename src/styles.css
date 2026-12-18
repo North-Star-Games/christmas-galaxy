@@ -43,7 +43,8 @@ body.mouse.playing canvas {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: radial-gradient(ellipse at center, rgba(18, 8, 46, 0.35), rgba(10, 4, 30, 0.82));
   z-index: 5;
   overflow: auto;
@@ -51,7 +52,12 @@ body.mouse.playing canvas {
 .ov.on {
   display: flex;
 }
+/* The card is placed with auto margins rather than align-items/justify-content: center.
+   Centring a card that is taller than the screen pushes its top above the scroll origin,
+   where it can never be scrolled back into view (short phones, landscape). Auto margins
+   centre it when it fits and fall back to top-aligned, fully scrollable, when it does not. */
 .card {
+  margin: auto;
   width: min(560px, 100%);
   text-align: center;
   padding: 28px 26px 26px;
@@ -199,6 +205,7 @@ button:focus-visible {
   align-items: center;
 }
 .ov.side .card {
+  margin: auto 0 auto auto;
   width: min(400px, 40vw);
   padding: 22px 18px;
 }
@@ -207,6 +214,7 @@ button:focus-visible {
   align-items: flex-end;
 }
 .ov.under .card {
+  margin: auto auto 0;
   padding: 16px 18px;
 }
 .ov.side h2,
