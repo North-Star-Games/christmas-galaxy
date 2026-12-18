@@ -39,6 +39,9 @@ and its tests together, and update this page.
 
 - Enemies alive at once: 1 on levels 1-4, +1 every four levels (2 on 5-8, 3 on 9-12, ... 8 on 29-30), the same for
   every bauble of a level.
+- **Spawn rate:** a new enemy is tried every 3.9 s at the start of level 1 (±20%, skipped while the cap is full). The
+  interval shrinks steadily with the level, the bauble of the level and the generators already destroyed, and reaches
+  its 1.1 s floor only on level 30 (its last bauble with one generator left).
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at about 630),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,
   bombers from level 3.

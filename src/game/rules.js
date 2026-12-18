@@ -84,13 +84,26 @@ export const dartSpeed = (L) => 250 + Math.min(40, (L - 1) * 5);
 export const droneSpeed = (L) => 175 + Math.min(30, (L - 1) * 4);
 export const dartChargeSpeed = (L) => 630 + L * 20;
 
-/**
- * Seconds until the next spawn attempt (before the random +-20%). diff rises with the
- * level, the bauble index and the generators already destroyed.
- */
-export const spawnInterval = (diff) => clamp(4.2 - diff * 0.3, 1.1, 4.2);
-
+/** Spawn difficulty: rises with the level, the bauble index and the generators already destroyed. */
 export const spawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
+
+/** Slowest and fastest spawn interval (seconds): the start of level 1 and the last generator of level 30. */
+export const SPAWN_INTERVAL_START = 3.9;
+export const SPAWN_INTERVAL_FLOOR = 1.1;
+const lastBauble = baubleCount(TREE_SLOTS) - 1;
+/** Highest difficulty in the game: level 30's last bauble with only its last generator left. */
+export const MAX_SPAWN_DIFFICULTY = spawnDifficulty(TREE_SLOTS, lastBauble, generatorCount(TREE_SLOTS, lastBauble) - 1);
+
+/**
+ * Seconds until the next spawn attempt (before the random +-20%). Falls linearly with the
+ * difficulty, from 3.9 at the start of level 1 to the 1.1 floor, which only level 30 reaches.
+ */
+export const spawnInterval = (diff) =>
+  clamp(
+    SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (MAX_SPAWN_DIFFICULTY - 1),
+    SPAWN_INTERVAL_FLOOR,
+    SPAWN_INTERVAL_START,
+  );
 
 /** Weighted list of enemy types that may spawn now (pick one uniformly). */
 export function spawnableEnemies(L, generatorsDown, bombersAlive) {
