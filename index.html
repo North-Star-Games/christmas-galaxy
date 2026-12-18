@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Bauble rescue</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet" />
+    <meta
+      name="description"
+      content="Bauble rescue: a 2D space shooter. Destroy the force field generators that trap the Christmas tree baubles and restore the Christmas galaxy. Plays with touch, gamepad, or mouse and keyboard."
+    />
+    <meta name="theme-color" content="#12082e" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Baubles" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body class="mouse">
+    <canvas id="c"></canvas>
+
+    <div id="hud">
+      <button id="muteBtn" aria-label="Sound on or off">
+        <svg viewBox="0 0 24 24">
+          <path
+            id="muteIcon"
+            d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"
+          />
+        </svg>
+      </button>
+      <button id="fsBtn" aria-label="Full screen">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 3v-3h2v5h-5v-2h3z" />
+        </svg>
+      </button>
+      <button id="pauseBtn" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg>
+      </button>
+    </div>
+
+    <div class="ov on" id="menu">
+      <div class="card">
+        <h1>Bauble rescue</h1>
+        <p class="sub">
+          Gloomy machines have trapped the Christmas tree baubles inside force fields. Fly in, blast every generator and
+          set the baubles free.
+        </p>
+        <div class="ctrl">
+          <div>
+            <b>Touch</b>Keep your left thumb down anywhere on the left half. Point where to fly; push further for more
+            engine power. Right thumb anywhere on the right half is the aim stick: hold it to shoot, and point it where
+            the shots should go. The gold star button fires a star nova.
+          </div>
+          <div>
+            <b>Gamepad</b>Left stick flies the rocket; tilt it further to go faster. Push the right stick to aim and
+            shoot (RT or RB also shoot). B fires a star nova. A presses menu buttons, Start pauses.
+          </div>
+          <div>
+            <b>Mouse and keyboard</b>W A S D (or the arrow keys) fly the rocket. The mouse aims and the left mouse
+            button shoots. Space fires a star nova. P pauses.
+          </div>
+        </div>
+        <div class="btns">
+          <button id="playBtn">Play level 1</button
+          ><button id="cpBtn" class="alt" style="display: none">New game from level 9</button
+          ><button id="lvl1Btn" class="ghost" style="display: none">Start from level 1</button>
+        </div>
+        <p class="small">
+          Star novas wipe out every enemy and enemy shot. You start with 3 and earn one more for every 3 baubles you
+          free.
+        </p>
+        <p class="small" id="bestTxt"></p>
+      </div>
+    </div>
+
+    <div class="ov" id="pause">
+      <div class="card">
+        <h2>Paused</h2>
+        <p class="sub" id="pauseSub"></p>
+        <div class="btns">
+          <button id="resumeBtn">Resume</button><button id="restartBtn" class="ghost">Restart level</button
+          ><button id="menuBtn" class="ghost">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov" id="over">
+      <div class="card">
+        <h2 id="overTitle">Rocket destroyed</h2>
+        <p class="sub" id="overSub"></p>
+        <div class="stats" id="overStats"></div>
+        <div class="btns">
+          <button id="contBtn" class="alt">Continue</button
+          ><button id="restartCpBtn" class="ghost" style="display: none">Restart from level 9</button
+          ><button id="restart1Btn" class="ghost">Restart from level 1</button
+          ><button id="overMenuBtn" class="ghost">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ov" id="win">
+      <div class="card">
+        <h2 id="winTitle">Level cleared!</h2>
+        <p class="sub" id="winSub">The bauble shines again.</p>
+        <div class="stats" id="winStats"></div>
+        <div class="btns">
+          <button id="nextBtn">Next level</button><button id="replayBtn" class="ghost">Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

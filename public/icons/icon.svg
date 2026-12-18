@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#3a1a7a"/>
+      <stop offset="0.6" stop-color="#1d0c52"/>
+      <stop offset="1" stop-color="#0b0630"/>
+    </radialGradient>
+    <radialGradient id="ball" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#ffd0dc"/>
+      <stop offset="0.25" stop-color="#ff5c86"/>
+      <stop offset="0.7" stop-color="#d0123f"/>
+      <stop offset="1" stop-color="#6a0420"/>
+    </radialGradient>
+    <linearGradient id="cap" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff1a8"/>
+      <stop offset="0.5" stop-color="#ffcf4a"/>
+      <stop offset="1" stop-color="#b4641a"/>
+    </linearGradient>
+    <radialGradient id="field" cx="50%" cy="50%" r="50%">
+      <stop offset="0.78" stop-color="#5ad8ff" stop-opacity="0"/>
+      <stop offset="0.93" stop-color="#5ad8ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#bff3ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><circle cx="256" cy="282" r="140"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#fff">
+    <circle cx="70" cy="90" r="4"/><circle cx="430" cy="70" r="5"/><circle cx="455" cy="300" r="3"/>
+    <circle cx="60" cy="380" r="3"/><circle cx="120" cy="460" r="4"/><circle cx="400" cy="450" r="3"/>
+  </g>
+  <circle cx="256" cy="282" r="190" fill="url(#field)"/>
+  <circle cx="256" cy="282" r="140" fill="url(#ball)"/>
+  <g clip-path="url(#clip)">
+  <path d="M100 262 Q256 222 412 262 L414 290 Q256 250 98 290 Z" fill="#ffcf4a" opacity=".9"/>
+  <path d="M100 336 Q256 300 412 336 L412 356 Q256 322 100 356 Z" fill="#fff6e6" opacity=".75"/>
+  </g>
+  <ellipse cx="205" cy="225" rx="38" ry="24" fill="#fff" opacity=".55" transform="rotate(-30 205 225)"/>
+  <rect x="222" y="122" width="68" height="40" rx="8" fill="url(#cap)"/>
+  <circle cx="256" cy="112" r="16" fill="none" stroke="#ffcf4a" stroke-width="8"/>
+  <path d="M256 30 L266 58 L296 58 L272 76 L281 104 L256 87 L231 104 L240 76 L216 58 L246 58 Z" fill="#ffe48a"/>
+</svg>

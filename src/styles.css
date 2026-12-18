@@ -1,0 +1,224 @@
+:root {
+  --night: #12082e;
+  --gold: #ffcf4a;
+  --red: #ff3b5c;
+  --ink: #fff6e6;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  height: 100%;
+  background: var(--night);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  font:
+    16px/1.45 Fredoka,
+    'Trebuchet MS',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+body.mouse.playing canvas {
+  cursor: none;
+}
+.ov {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at center, rgba(18, 8, 46, 0.35), rgba(10, 4, 30, 0.82));
+  z-index: 5;
+  overflow: auto;
+}
+.ov.on {
+  display: flex;
+}
+.card {
+  width: min(560px, 100%);
+  text-align: center;
+  padding: 28px 26px 26px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(60, 28, 130, 0.78), rgba(24, 10, 64, 0.86));
+  border: 2px solid rgba(255, 207, 74, 0.45);
+  box-shadow:
+    0 0 60px rgba(160, 90, 255, 0.35),
+    inset 0 0 40px rgba(255, 255, 255, 0.05);
+}
+h1 {
+  font-weight: 700;
+  font-size: clamp(38px, 8vw, 56px);
+  line-height: 1.02;
+  color: var(--gold);
+  text-shadow:
+    0 3px 0 #b3412a,
+    0 0 26px rgba(255, 180, 80, 0.55);
+}
+h2 {
+  font-weight: 700;
+  font-size: clamp(30px, 6vw, 42px);
+  line-height: 1.05;
+  color: var(--gold);
+  text-shadow: 0 3px 0 #b3412a;
+}
+.sub {
+  margin: 12px auto 18px;
+  max-width: 30em;
+  color: #e9ddff;
+}
+.ctrl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  text-align: left;
+}
+.ctrl div {
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: #f1e9ff;
+}
+.ctrl b {
+  display: block;
+  color: var(--gold);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+button {
+  font:
+    600 18px Fredoka,
+    'Trebuchet MS',
+    sans-serif;
+  color: #2a0b12;
+  background: linear-gradient(#ffe48a, #ffb52e);
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 30px;
+  min-height: 50px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #b4641a,
+    0 0 22px rgba(255, 190, 60, 0.45);
+  touch-action: manipulation;
+}
+button.alt {
+  color: #fff;
+  background: linear-gradient(#ff6d86, #e0213f);
+  box-shadow:
+    0 4px 0 #8c1027,
+    0 0 18px rgba(255, 60, 90, 0.4);
+}
+button.ghost {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+button:active {
+  transform: translateY(2px);
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 14px 0 20px;
+  flex-wrap: wrap;
+}
+.stats div {
+  font-size: 14px;
+  color: #d9ccff;
+}
+.stats b {
+  display: block;
+  font-size: 28px;
+  color: #fff;
+}
+#hud {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: none;
+  gap: 8px;
+  z-index: 4;
+}
+#hud.on {
+  display: flex;
+}
+#hud button {
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+}
+#hud svg {
+  width: 22px;
+  height: 22px;
+  fill: #fff;
+}
+.small {
+  font-size: 13px;
+  color: #bfaee8;
+  margin-top: 14px;
+}
+.ov.side {
+  background: none;
+  justify-content: flex-end;
+  align-items: center;
+}
+.ov.side .card {
+  width: min(400px, 40vw);
+  padding: 22px 18px;
+}
+.ov.under {
+  background: none;
+  align-items: flex-end;
+}
+.ov.under .card {
+  padding: 16px 18px;
+}
+.ov.side h2,
+.ov.under h2 {
+  font-size: clamp(24px, 4vw, 32px);
+}
+.ov.side .sub,
+.ov.under .sub {
+  margin: 8px auto 10px;
+  font-size: 15px;
+}
+.ov.side .stats,
+.ov.under .stats {
+  margin: 8px 0 14px;
+}
