@@ -68,6 +68,53 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
+  test('replaces an enemy that stays out of view, without counting it as a kill', async ({ page }) => {
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => (window.__bauble.P.inv = 999));
+    await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 8_000 }).toBe(1);
+    const kills = await game(page, () => {
+      const b = window.__bauble,
+        e = b.enemies[0],
+        s = b.stations[0],
+        { W, H } = b.view();
+      // park it just past the screen corner farthest from the bauble, and keep it there
+      const cx = b.cam.x + (Math.sign(b.cam.x - s.x) || 1) * (W / 2 / b.Z + 120),
+        cy = b.cam.y + (Math.sign(b.cam.y - s.y) || 1) * (H / 2 / b.Z + 120);
+      Object.assign(e, { x: cx, y: cy, spd: 0.01, tag: 'escaped' });
+      return b.G.kills;
+    });
+    await expect
+      .poll(() => game(page, () => window.__bauble.enemies.map((e) => e.tag || 'new').join()), { timeout: 9_000 })
+      .toBe('new');
+    expect(await game(page, () => window.__bauble.G.kills)).toBe(kills);
+    expect(errors).toEqual([]);
+  });
+
+  test('sends enemies per tree row, one at a time a gap apart', async ({ page }) => {
+    test.setTimeout(30_000);
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => {
+      const b = window.__bauble;
+      b.startLevel(9);
+      b.P.inv = 999;
+      window.__arrivals = [];
+      let n = 0;
+      setInterval(() => {
+        const m = b.enemies.length;
+        if (m > n) window.__arrivals.push({ t: performance.now(), m });
+        n = m;
+      }, 50);
+    });
+    await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 15_000 }).toBe(2);
+    await page.waitForTimeout(3000);
+    const a = await game(page, () => window.__arrivals);
+    expect(Math.max(...a.map((q) => q.m))).toBe(2); // the second tree row allows two
+    expect(a.every((q, i) => i === 0 || q.t - a[i - 1].t > 2000)).toBe(true); // never two at once
+    expect(errors).toEqual([]);
+  });
+
   test('pauses and resumes', async ({ page, isMobile }) => {
     test.skip(isMobile, 'keyboard test');
     await openGame(page);

@@ -88,10 +88,14 @@ export const generatorSpread = (L) => ({
 
 // ---------- enemies ----------
 /**
- * Exactly one enemy attacks the player at a time, on every level. When it is gone, the next one warps in after the
- * spawn gap (spawnInterval below), inside the player's view near the edge of the screen.
+ * Enemies alive at once: the tree row the level sits in, so 1 on levels 1-8, 2 on 9-15, 3 on 16-21, 4 on 22-26,
+ * 5 on 27-29 and 6 on level 30. They arrive one at a time, a spawn gap (spawnInterval below) apart, inside the
+ * player's view near the edge of the screen.
  */
-export const ENEMIES_AT_ONCE = 1;
+export const enemyCap = (L) => 1 + rowOf(L);
+
+/** Bombers alive at once: one, anywhere in the game (they are the strongest enemy). */
+export const MAX_BOMBERS = 1;
 
 /** The spawn gap shrinks with the level only up to level 13, like hit points: levels 14-30 spawn like level 13. */
 export const SPAWN_LEVEL_CAP = 13;
@@ -176,9 +180,9 @@ export const droneHp = (L) => 3 + (hpLevel(L) >> 2);
 export const dartHp = (L) => 2 + (hpLevel(L) >> 2);
 
 /** Weighted list of enemy types that may spawn now (pick one uniformly). */
-export function spawnableEnemies(L, generatorsDown) {
+export function spawnableEnemies(L, generatorsDown, bombersAlive = 0) {
   const types = ['drone', 'drone'];
   if (L >= 2 || generatorsDown >= 1) types.push('dart', 'dart');
-  if (L >= 3 || generatorsDown >= 2) types.push('bomber');
+  if ((L >= 3 || generatorsDown >= 2) && bombersAlive < MAX_BOMBERS) types.push('bomber');
   return types;
 }
