@@ -15,8 +15,11 @@ export const BAUBLES_PER_NOVA = 3;
 export const MAX_SHIELD = 6;
 export const HIT_INVINCIBILITY = 1.1; // seconds; a star nova grants the same
 
-/** Baubles to free in level L: one more every three levels. */
-export const baubleCount = (L) => 1 + Math.floor((L - 1) / 3);
+/** Tree row (0 = bottom) that holds slot L. */
+export const rowOf = (L) => ROW_ENDS.filter((end) => L > end).length;
+
+/** Baubles to free in level L: one on the bottom tree row, one more on each row above it. */
+export const baubleCount = (L) => 1 + rowOf(L);
 
 /** True when level L has one more bauble than level L - 1. */
 export const addsBauble = (L) => L > 1 && baubleCount(L) > baubleCount(L - 1);

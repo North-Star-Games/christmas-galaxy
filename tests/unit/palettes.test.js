@@ -28,7 +28,7 @@ describe('per-level looks', () => {
 
   it('fills tree slot L with the last bauble of level L', () => {
     expect(lastLook(1)).toEqual(baubleLook(1, 0));
-    expect(lastLook(4)).toEqual(baubleLook(4, 1));
-    expect(lastLook(30)).toEqual(baubleLook(30, 9));
+    expect(lastLook(9)).toEqual(baubleLook(9, 1));
+    expect(lastLook(30)).toEqual(baubleLook(30, 5));
   });
 });

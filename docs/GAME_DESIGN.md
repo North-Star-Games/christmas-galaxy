@@ -7,7 +7,8 @@ and its tests together, and update this page.
 
 - Each level traps one or more Christmas baubles inside force fields. Destroying all the generators around a bauble
   frees it; a starwind then scrolls the screen and pushes the rocket on to the next bauble.
-- Level L has `1 + floor((L - 1) / 3)` baubles: one more every three levels.
+- A level has one bauble per tree row it sits on, counted from the bottom: levels 1-8 have 1, 9-15 have 2, 16-21
+  have 3, 22-26 have 4, 27-29 have 5 and the topper (level 30) has 6. The count rises only when a new row starts.
 - The level ends as soon as its last bauble is freed (there is no exit gate).
 - After each level the camera zooms out to the **Christmas tree galaxy**: 30 slots in rows of 8, 7, 6, 5, 3 and the
   topper, filled from the bottom. Slot L shows the last bauble of level L.

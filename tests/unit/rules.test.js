@@ -19,9 +19,10 @@ describe('progression', () => {
     expect(R.checkpointAfter(7)).toBeNull();
   });
 
-  it('adds one bauble every three levels', () => {
-    expect([1, 2, 3, 4, 6, 7, 30].map(R.baubleCount)).toEqual([1, 1, 1, 2, 2, 3, 10]);
-    expect(levels.filter(R.addsBauble)).toEqual([4, 7, 10, 13, 16, 19, 22, 25, 28]);
+  it('adds one bauble with every tree row', () => {
+    expect(levels.map(R.rowOf)).toEqual(R.TREE_ROWS.flatMap((n, row) => Array(n).fill(row)));
+    expect([1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30].map(R.baubleCount)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
+    expect(levels.filter(R.addsBauble)).toEqual([9, 16, 22, 27, 30]);
   });
 
   it('starts with 3 continues, 3 star novas and a 6-point shield', () => {
