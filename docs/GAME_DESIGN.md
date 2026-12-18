@@ -51,7 +51,11 @@ and its tests together, and update this page.
   bombers from level 3.
 - **Bombers alive at once** follow the three green tiers of the tree: at most 1 in the bottom tier (levels 1-15), 2 in
   the middle tier (16-26) and 3 in the top tier (27-30), always within the overall enemy cap.
-- Bomber hit points: 10 + level (11 on level 1, 40 on level 30).
+- Bomber hit points: 10 + level (11 on level 1, 23 from level 13).
+- **Hit points stop growing after level 13:** generators (9 + 2 × level: 11 on level 1, 35 from level 13), shield
+  generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from
+  level 12) are as tough on levels 14-30 as on level 13. Later levels get harder through more baubles, generators,
+  shield generators, enemies and faster spawns, not tougher targets.
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).

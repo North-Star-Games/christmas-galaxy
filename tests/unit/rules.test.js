@@ -107,6 +107,19 @@ describe('level layout', () => {
   });
 });
 
+describe('hit points', () => {
+  it('stop growing after level 13', () => {
+    expect(R.HP_LEVEL_CAP).toBe(13);
+    for (const hp of [R.generatorHp, R.wardHp, R.bomberHp, R.droneHp, R.dartHp]) {
+      for (let L = 2; L <= R.HP_LEVEL_CAP; L++) expect(hp(L)).toBeGreaterThanOrEqual(hp(L - 1));
+      for (let L = R.HP_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) expect(hp(L)).toBe(hp(R.HP_LEVEL_CAP));
+    }
+    expect(R.generatorHp(13)).toBe(35);
+    expect(R.generatorHp(30)).toBe(35);
+    expect(R.wardHp(30)).toBe(14);
+  });
+});
+
 describe('enemies', () => {
   it('caps enemies alive at 1 on levels 1-4, then +1 every four levels', () => {
     expect([1, 4, 5, 8, 9, 10, 12, 13, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 8, 8]);
@@ -165,9 +178,15 @@ describe('enemies', () => {
     expect(R.spawnableEnemies(15, 0, 1)).not.toContain('bomber');
   });
 
-  it('gives bombers 10 + L hit points', () => {
+  it('gives bombers 10 + L hit points, up to level 13', () => {
     expect(R.bomberHp(1)).toBe(11);
-    expect(R.bomberHp(30)).toBe(40);
+    expect(R.bomberHp(13)).toBe(23);
+    expect(R.bomberHp(30)).toBe(23);
+  });
+
+  it('gives drones and darts one more hit point every four levels, up to level 13', () => {
+    expect([1, 4, 8, 12, 13, 30].map(R.droneHp)).toEqual([3, 4, 5, 6, 6, 6]);
+    expect([1, 4, 8, 12, 13, 30].map(R.dartHp)).toEqual([2, 3, 4, 5, 5, 5]);
   });
 
   it('allows 1 bomber in the bottom tree tier, 2 in the middle and 3 in the top', () => {
