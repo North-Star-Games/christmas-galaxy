@@ -23,6 +23,8 @@ import {
   TREE_SLOTS,
   TREE_ROWS,
   bomberHp,
+  droneHp,
+  dartHp,
   STARTING_CONTINUES,
   STARTING_NOVAS,
   MAX_SHIELD,
@@ -1278,7 +1280,7 @@ function spawnEnemy(type, s, at) {
   if (type === 'drone')
     Object.assign(e, {
       r: 17,
-      hp: 3 + (L >> 2),
+      hp: droneHp(L),
       spd: 130,
       acc: 330 + L * 15,
       turn: 5,
@@ -1288,7 +1290,7 @@ function spawnEnemy(type, s, at) {
       score: 100,
     });
   if (type === 'dart')
-    Object.assign(e, { r: 15, hp: 2 + (L >> 2), spd: enemyMax(), acc: 420 + L * 15, turn: 6, ft: 0, score: 150 });
+    Object.assign(e, { r: 15, hp: dartHp(L), spd: enemyMax(), acc: 420 + L * 15, turn: 6, ft: 0, score: 150 });
   if (type === 'bomber')
     Object.assign(e, {
       r: 27,

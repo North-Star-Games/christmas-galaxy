@@ -61,7 +61,12 @@ export const fieldRadius = (r) => r + 50 + r * 0.12;
  */
 export const generatorCount = (L, i) => 3 + rowOf(L);
 
-export const generatorHp = (L) => 9 + L * 2;
+/** Hit points grow with the level only up to level 13; from there on every level uses level 13's values. */
+export const HP_LEVEL_CAP = 13;
+export const hpLevel = (L) => Math.min(L, HP_LEVEL_CAP);
+
+/** Generator hit points: 9 + 2L, so 11 on level 1 and 35 from level 13. */
+export const generatorHp = (L) => 9 + hpLevel(L) * 2;
 
 /**
  * Generators around bauble i of level L that shield generators protect: none on the bottom tree row, one on the
@@ -119,8 +124,12 @@ export const spawnInterval = (diff) =>
 /** Bombers alive at once: 1 in the tree's bottom tier, 2 in the middle tier, 3 in the top tier. */
 export const maxBombers = (L) => 1 + tierOf(L);
 
-/** Bomber hit points: 10 + L (it was 10 + 2L). */
-export const bomberHp = (L) => 10 + L;
+/** Bomber hit points: 10 + L (it was 10 + 2L), so 23 from level 13. */
+export const bomberHp = (L) => 10 + hpLevel(L);
+
+/** Drone and dart hit points: one more every four levels, 6 and 5 from level 12. */
+export const droneHp = (L) => 3 + (hpLevel(L) >> 2);
+export const dartHp = (L) => 2 + (hpLevel(L) >> 2);
 
 /** Weighted list of enemy types that may spawn now (pick one uniformly). */
 export function spawnableEnemies(L, generatorsDown, bombersAlive) {
