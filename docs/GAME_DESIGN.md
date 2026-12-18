@@ -71,6 +71,8 @@ and its tests together, and update this page.
   generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from
   level 12) are as tough on levels 14-30 as on level 13. Later levels get harder through more baubles, generators,
   shield generators and bombers, not tougher targets.
+- **Enemy acceleration stops growing after level 13** (S, 2026-12-18): drones 330 + 15 × level (345 on level 1, 525
+  from level 13), darts 420 + 15 × level (435 on level 1, 615 from level 13).
 - **Enemy shooting stops growing after level 13** (S, 2026-12-18): fire rate 1 + 0.07 × level (1.07× on level 1,
   1.91× from level 13), drone bullets 235 + 10 × level (365 from level 13), bomber bullets 190 + 6 × level (268 from
   level 13) and 5 + level / 2 bullets per bomber spread (11 from level 13). Drones fire bursts of 1, 2 from level 4

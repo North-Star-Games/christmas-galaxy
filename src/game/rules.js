@@ -164,6 +164,11 @@ export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
 /** Top speeds (the rocket flies at 420). */
 export const dartSpeed = (L) => 250 + Math.min(40, (L - 1) * 5);
 export const droneSpeed = (L) => 175 + Math.min(30, (L - 1) * 4);
+/** Acceleration stops growing after level 13, like hit points: drones 330 + 15 per level (525 from level 13). */
+export const ACCEL_LEVEL_CAP = 13;
+export const droneAccel = (L) => 330 + Math.min(L, ACCEL_LEVEL_CAP) * 15;
+/** Dart acceleration: 420 + 15 per level, 615 from level 13. */
+export const dartAccel = (L) => 420 + Math.min(L, ACCEL_LEVEL_CAP) * 15;
 /** Dart charge (dash) speed: 650 on level 1, +20 per level, capped at 810 from level 9. */
 export const DART_CHARGE_MAX = 810;
 export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
