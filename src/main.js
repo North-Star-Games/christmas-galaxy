@@ -1864,14 +1864,14 @@ function updateStation(s, dt) {
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   const diff = spawnDifficulty(G.level, G.si, done);
-  // one spawn clock. Enemies arrive one at a time, two intervals apart; while the rocket carries homing missiles the
-  // clock runs two intervals from the moment the cap is not full and then tops up to the cap at once
+  // one spawn clock. Enemies arrive one at a time, an interval apart (two from a cap of 3); while the rocket carries
+  // homing missiles the clock runs two intervals from the moment the cap is not full and then tops up at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
   const interval = spawnInterval(diff) * s.gapRoll,
     topUp = P.weapon === 'homing',
-    gap = interval * spawnIntervalMult(P.weapon),
-    cap = enemyCap(G.level);
-  // picking up or losing homing missiles mid-wait keeps the time already waited
+    cap = enemyCap(G.level),
+    gap = interval * spawnIntervalMult(P.weapon, cap);
+  // picking up or losing a weapon mid-wait keeps the time already waited
   if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
   s.spawnGap = gap;
   // an enemy that stays out of view for a whole interval (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing
@@ -1893,7 +1893,7 @@ function updateStation(s, dt) {
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
     s.spawnGap = undefined;
-    s.spawnT = spawnInterval(diff) * s.gapRoll * spawnIntervalMult(P.weapon);
+    s.spawnT = spawnInterval(diff) * s.gapRoll * spawnIntervalMult(P.weapon, cap);
     let bombers = live.filter((e) => e.type === 'bomber').length;
     const placed = [];
     for (let n = live.length; n < (topUp ? cap : live.length + 1); n++) {

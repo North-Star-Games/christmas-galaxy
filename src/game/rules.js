@@ -200,7 +200,7 @@ export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
 /**
  * Spawn interval ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
  * 37.7, where level 30's hardest moment used to be. Since the cap the game never gets past 15.5, so the fastest
- * interval is about 2.79 s and the 1.1 s end of the ramp is never reached. Arrivals use it times spawnIntervalMult (2).
+ * interval is about 2.79 s and the 1.1 s end of the ramp is never reached. Arrivals use it times spawnIntervalMult.
  */
 export const SPAWN_INTERVAL_START = 3.9;
 export const SPAWN_INTERVAL_FLOOR = 1.1;
@@ -218,15 +218,18 @@ export const spawnInterval = (diff) =>
 export const OUT_OF_VIEW_GAPS = 1;
 
 /**
- * Enemies arrive one at a time, SPAWN_INTERVAL_MULT spawn intervals apart (regular shots, laser or spread shot; aim
- * assist is not homing). With homing missiles the wait is HOMING_INTERVAL_MULT intervals and the missing enemies all
- * arrive at once.
+ * Enemies arrive one at a time, one spawn interval apart while the enemy cap is 1 or 2, and SPAWN_INTERVAL_MULT
+ * intervals apart once the cap is SPAWN_MULT_FROM_CAP or more (regular shots, laser or spread shot; aim assist is not
+ * homing). With homing missiles the wait is always HOMING_INTERVAL_MULT intervals and the missing enemies all arrive
+ * at once.
  */
 export const SPAWN_INTERVAL_MULT = 2;
+export const SPAWN_MULT_FROM_CAP = 3;
 export const HOMING_INTERVAL_MULT = 2;
 
-/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots). */
-export const spawnIntervalMult = (weapon) => (weapon === 'homing' ? HOMING_INTERVAL_MULT : SPAWN_INTERVAL_MULT);
+/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots) and the enemy cap. */
+export const spawnIntervalMult = (weapon, cap) =>
+  weapon === 'homing' ? HOMING_INTERVAL_MULT : cap >= SPAWN_MULT_FROM_CAP ? SPAWN_INTERVAL_MULT : 1;
 
 /** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
 export const FIRE_LEVEL_CAP = 13;
