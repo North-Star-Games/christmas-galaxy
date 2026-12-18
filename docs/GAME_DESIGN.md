@@ -40,11 +40,14 @@ and its tests together, and update this page.
 
 ## Enemies
 
-- Enemies alive at once: 1 on levels 1-4, +1 every four levels (2 on 5-8, 3 on 9-12, ... 8 on 29-30), the same for
-  every bauble of a level.
+- Enemies alive at once: 1 on levels 1-4, +1 every four levels (2 on 5-8, 3 on 9-12) up to 4 on level 13, the same
+  for every bauble of a level.
 - **Spawn rate:** a new enemy is tried every 3.9 s at the start of level 1 (±20%, skipped while the cap is full). The
-  interval shrinks steadily with the level, the bauble of the level and the generators already destroyed, and reaches
-  its 1.1 s floor only on level 30 (its last bauble with one generator left).
+  interval shrinks steadily with the level, the bauble of the level and the generators already destroyed, down to
+  2.98 s at the start of level 13 and 2.79 s on its last bauble with one generator left.
+- **Enemy count and spawn rate stop growing after level 13:** levels 14-30 keep the cap of 4 and spawn exactly like
+  level 13 (2.98 s falling to 2.79 s; further baubles and generators count as level 13's last ones). The interval
+  ramp itself is unchanged, so levels 1-13 play as before.
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,
@@ -55,7 +58,7 @@ and its tests together, and update this page.
 - **Hit points stop growing after level 13:** generators (9 + 2 × level: 11 on level 1, 35 from level 13), shield
   generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from
   level 12) are as tough on levels 14-30 as on level 13. Later levels get harder through more baubles, generators,
-  shield generators, enemies and faster spawns, not tougher targets.
+  shield generators and bombers, not tougher targets.
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).
