@@ -46,10 +46,10 @@ export const baubleScore = (L) => 1000 * L;
 export const GENERATOR_SCORE = 500;
 
 // ---------- player aim ----------
-/** Regular shots bend at most this far (radians, about 6 degrees) toward a target. */
-export const AIM_ASSIST_ANGLE = 0.1;
+/** Regular shots bend at most this far (radians, about 8.6 degrees) toward a target. */
+export const AIM_ASSIST_ANGLE = 0.15;
 /** ...and only toward a target they would miss by at most this much (world units) beyond its own radius. */
-export const AIM_ASSIST_MISS = 40;
+export const AIM_ASSIST_MISS = 60;
 
 /**
  * Slight aim assist for regular shots. A shot of the given speed and range, fired from (ox, oy) at angle aim, is
@@ -123,8 +123,8 @@ export const generatorSpread = (L) => ({
 // ---------- enemies ----------
 /**
  * Enemies alive at once: the tree row the level sits in, so 1 on levels 1-8, 2 on 9-15, 3 on 16-21, 4 on 22-26,
- * 5 on 27-29 and 6 on level 30. They arrive one at a time, a spawn gap (spawnInterval below) apart, inside the
- * player's view near the edge of the screen.
+ * 5 on 27-29 and 6 on level 30. A spawn gap (spawnInterval below) after the cap stops being full, the missing
+ * enemies all arrive at once, inside the player's view near the edge of the screen.
  */
 export const enemyCap = (L) => 1 + rowOf(L);
 
@@ -190,15 +190,15 @@ export const spawnDifficulty = (L, baubleIndex, generatorsDown) => {
 export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
 
 /**
- * Spawn gap ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
- * 37.7, where level 30's hardest moment used to be. Kept as it was so levels 1-13 did not change; since the cap the
- * game never gets past 15.5, so the fastest interval is about 2.79 s and the 1.1 s end of the ramp is never reached.
+ * Spawn gap ramp (seconds): 7.8 at difficulty 1 (the start of level 1), falling linearly to 2.2 at difficulty
+ * 37.7, where level 30's hardest moment used to be (S doubled the whole ramp, which was 3.9 to 1.1). Since the cap the
+ * game never gets past 15.5, so the fastest interval is about 5.59 s and the 2.2 s end of the ramp is never reached.
  */
-export const SPAWN_INTERVAL_START = 3.9;
-export const SPAWN_INTERVAL_FLOOR = 1.1;
+export const SPAWN_INTERVAL_START = 7.8;
+export const SPAWN_INTERVAL_FLOOR = 2.2;
 export const SPAWN_RAMP_DIFFICULTY = hardestSpawnDifficulty(TREE_SLOTS);
 
-/** Seconds from one enemy's end to the next one's arrival (before the random +-20%): 3.9 on level 1, 2.79 at least. */
+/** Seconds from the cap stopping being full to the top-up (before the random +-20%): 7.8 on level 1, 5.59 at least. */
 export const spawnInterval = (diff) =>
   clamp(
     SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (SPAWN_RAMP_DIFFICULTY - 1),

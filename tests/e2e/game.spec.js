@@ -40,11 +40,12 @@ test.describe('Bauble rescue', () => {
   });
 
   test('keeps one enemy attacking, spawned in view near the edge of the screen', async ({ page }) => {
+    test.setTimeout(40_000);
     const errors = await openGame(page);
     await startLevel1(page);
     await game(page, () => (window.__bauble.P.inv = 999));
     const checkSpawn = async () => {
-      await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 8_000 }).toBe(1);
+      await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 12_000 }).toBe(1);
       const q = await game(page, () => window.__bauble.lastViewSpawn);
       expect(q).not.toBeNull();
       // inside the screen, on the inset edge, away from the rocket
@@ -68,7 +69,10 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
-  test('replaces an enemy that stays out of view, without counting it as a kill', async ({ page }) => {
+  test('replaces an enemy that stays out of view a gap after it leaves, without counting it as a kill', async ({
+    page,
+  }) => {
+    test.setTimeout(45_000);
     const errors = await openGame(page);
     await startLevel1(page);
     await game(page, () => (window.__bauble.P.inv = 999));
@@ -85,13 +89,13 @@ test.describe('Bauble rescue', () => {
       return b.G.kills;
     });
     await expect
-      .poll(() => game(page, () => window.__bauble.enemies.map((e) => e.tag || 'new').join()), { timeout: 9_000 })
+      .poll(() => game(page, () => window.__bauble.enemies.map((e) => e.tag || 'new').join()), { timeout: 25_000 })
       .toBe('new');
     expect(await game(page, () => window.__bauble.G.kills)).toBe(kills);
     expect(errors).toEqual([]);
   });
 
-  test('sends enemies per tree row, one at a time a gap apart', async ({ page }) => {
+  test('tops enemies up to the tree row cap all at once, a gap after the cap stops being full', async ({ page }) => {
     test.setTimeout(30_000);
     const errors = await openGame(page);
     await startLevel1(page);
@@ -103,15 +107,26 @@ test.describe('Bauble rescue', () => {
       let n = 0;
       setInterval(() => {
         const m = b.enemies.length;
-        if (m > n) window.__arrivals.push({ t: performance.now(), m });
+        if (m > n) window.__arrivals.push({ t: performance.now(), m, from: n });
         n = m;
       }, 50);
     });
+    // the second tree row allows two, and both arrive together
     await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 15_000 }).toBe(2);
-    await page.waitForTimeout(3000);
-    const a = await game(page, () => window.__arrivals);
-    expect(Math.max(...a.map((q) => q.m))).toBe(2); // the second tree row allows two
-    expect(a.every((q, i) => i === 0 || q.t - a[i - 1].t > 2000)).toBe(true); // never two at once
+    let a = await game(page, () => window.__arrivals);
+    expect(a.length).toBe(1);
+    expect(a[0]).toMatchObject({ from: 0, m: 2 });
+    // destroy both: nothing for a moment, then both come back at once
+    await game(page, () => {
+      for (const e of window.__bauble.enemies) Object.assign(e, { hp: 0, silent: true });
+      window.__arrivals = [];
+    });
+    await page.waitForTimeout(1500);
+    expect(await game(page, () => window.__bauble.enemies.length)).toBe(0);
+    await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 12_000 }).toBe(2);
+    a = await game(page, () => window.__arrivals);
+    expect(a.length).toBe(1);
+    expect(a[0].m).toBe(2);
     expect(errors).toEqual([]);
   });
 

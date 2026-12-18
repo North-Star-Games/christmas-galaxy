@@ -1254,7 +1254,7 @@ function spawnPoint(s, rad) {
   return best;
 }
 // a spot in the player's view, near the edge of the screen and as far from the rocket as it gets, clear of cover
-function viewSpawnPoint(s) {
+function viewSpawnPoint(s, taken = []) {
   const inset = fringeInset(W, H),
     obs = obstacles(),
     t0 = Math.random(),
@@ -1266,6 +1266,8 @@ function viewSpawnPoint(s) {
       y = cam.y + (q.y - H / 2) / Z;
     if (obs.some((o) => hyp(x - o[0], y - o[1]) < o[2] + 40)) continue;
     if (hyp(x - s.x, y - s.y) > s.arena - 30) continue;
+    // enemies arriving together keep apart
+    if (taken.some((t) => hyp(x - t.x, y - t.y) < 220)) continue;
     cands.push({ x, y, d: hyp(x - P.x, y - P.y) });
   }
   if (!cands.length) return spawnPoint(s, s.arena + 60);
@@ -1853,24 +1855,21 @@ function updateStation(s, dt) {
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   const diff = spawnDifficulty(G.level, G.si, done);
-  // one spawn clock: enemies arrive one at a time, a gap apart, up to the level's cap
+  // one spawn clock: from the moment the cap is not full, a gap later the enemies top up to the cap all at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
   const gap = spawnInterval(diff) * s.gapRoll,
     cap = enemyCap(G.level);
-  s.sinceSpawn = (s.sinceSpawn ?? gap) + dt;
-  // an enemy that stays out of view for a whole gap leaves; its replacement is due now, or a gap after the last
-  // arrival, whichever is later, and a regular arrival due earlier than that wins and takes its place
+  // an enemy that stays out of view for a whole gap leaves quietly and counts as missing from then on
   for (const e of enemies) {
     if (e.hp <= 0 || e.dieT !== undefined) continue;
     if (onScreen(e.x, e.y, -e.r)) e.offT = 0;
     else if ((e.offT = (e.offT || 0) + dt) >= gap) {
       e.hp = 0;
       e.gone = true;
-      s.spawnT = Math.min(s.spawnT, Math.max(0, gap - s.sinceSpawn));
     }
   }
   const live = enemies.filter((e) => e.hp > 0);
-  // while the cap is full the clock waits, so the next enemy comes a gap after one is gone
+  // while the cap is full the clock waits, so the top-up comes a full gap after the cap stops being full
   if (live.length >= cap) {
     s.spawnT = gap;
     return;
@@ -1879,9 +1878,15 @@ function updateStation(s, dt) {
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
     s.spawnT = spawnInterval(diff) * s.gapRoll;
-    s.sinceSpawn = 0;
-    const bombers = live.filter((e) => e.type === 'bomber').length;
-    spawnEnemy(pick(spawnableEnemies(G.level, done, bombers)), s, viewSpawnPoint(s));
+    let bombers = live.filter((e) => e.type === 'bomber').length;
+    const placed = [];
+    for (let n = live.length; n < cap; n++) {
+      const type = pick(spawnableEnemies(G.level, done, bombers));
+      if (type === 'bomber') bombers++;
+      const at = viewSpawnPoint(s, placed);
+      placed.push(at);
+      spawnEnemy(type, s, at);
+    }
   }
 }
 
