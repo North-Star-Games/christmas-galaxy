@@ -18,6 +18,9 @@ export const HIT_INVINCIBILITY = 1.1; // seconds; a star nova grants the same
 /** Tree row (0 = bottom) that holds slot L. */
 export const rowOf = (L) => ROW_ENDS.filter((end) => L > end).length;
 
+/** The tree is drawn as three green tiers of two rows each: levels 1-15, 16-26 and 27-30. */
+export const tierOf = (L) => Math.floor(rowOf(L) / 2);
+
 /** Baubles to free in level L: one on the bottom tree row, one more on each row above it. */
 export const baubleCount = (L) => 1 + rowOf(L);
 
@@ -108,10 +111,16 @@ export const spawnInterval = (diff) =>
     SPAWN_INTERVAL_START,
   );
 
+/** Bombers alive at once: 1 in the tree's bottom tier, 2 in the middle tier, 3 in the top tier. */
+export const maxBombers = (L) => 1 + tierOf(L);
+
+/** Bomber hit points: 10 + L (it was 10 + 2L). */
+export const bomberHp = (L) => 10 + L;
+
 /** Weighted list of enemy types that may spawn now (pick one uniformly). */
 export function spawnableEnemies(L, generatorsDown, bombersAlive) {
   const types = ['drone', 'drone'];
   if (L >= 2 || generatorsDown >= 1) types.push('dart', 'dart');
-  if ((L >= 3 || generatorsDown >= 2) && bombersAlive < 1 + (L >> 2)) types.push('bomber');
+  if ((L >= 3 || generatorsDown >= 2) && bombersAlive < maxBombers(L)) types.push('bomber');
   return types;
 }
