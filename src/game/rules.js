@@ -73,8 +73,8 @@ export const generatorSpread = (L) => ({
 });
 
 // ---------- enemies ----------
-/** Enemies alive at once: 1 on levels 1-2, +1 every two levels, the same for every bauble of a level. */
-export const enemyCap = (L) => 1 + Math.floor((L - 1) / 2);
+/** Enemies alive at once: 1 on levels 1-4, +1 every four levels, the same for every bauble of a level. */
+export const enemyCap = (L) => 1 + Math.floor((L - 1) / 4);
 
 /** Enemy sharpness, 0 on level 1 to 1 from level 9: prediction and aim accuracy. */
 export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
