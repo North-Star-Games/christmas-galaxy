@@ -47,7 +47,9 @@ import {
   generatorSpread,
   guardedCount,
   wardHp,
-  enemyCap,
+  ENEMIES_AT_ONCE,
+  fringePoint,
+  fringeInset,
   enemySkill,
   dartSpeed,
   droneSpeed,
@@ -1260,6 +1262,28 @@ function spawnPoint(s, rad) {
   }
   return best;
 }
+// a spot in the player's view, near the edge of the screen and as far from the rocket as it gets, clear of cover
+function viewSpawnPoint(s) {
+  const inset = fringeInset(W, H),
+    obs = obstacles(),
+    t0 = Math.random(),
+    N = 48;
+  const cands = [];
+  for (let i = 0; i < N; i++) {
+    const q = fringePoint(t0 + i / N, W, H, inset),
+      x = cam.x + (q.x - W / 2) / Z,
+      y = cam.y + (q.y - H / 2) / Z;
+    if (obs.some((o) => hyp(x - o[0], y - o[1]) < o[2] + 40)) continue;
+    if (hyp(x - s.x, y - s.y) > s.arena - 30) continue;
+    cands.push({ x, y, d: hyp(x - P.x, y - P.y) });
+  }
+  if (!cands.length) return spawnPoint(s, s.arena + 60);
+  const far = Math.max(...cands.map((c) => c.d)),
+    p = pick(cands.filter((c) => c.d >= far * 0.75));
+  lastViewSpawn = { sx: (p.x - cam.x) * Z + W / 2, sy: (p.y - cam.y) * Z + H / 2, W, H, inset, d: p.d * Z };
+  return p;
+}
+let lastViewSpawn = null;
 function spawnEnemy(type, s, at) {
   const p = at || spawnPoint(s, s.arena + 60);
   const L = G.level,
@@ -1305,6 +1329,7 @@ function spawnEnemy(type, s, at) {
     });
   enemies.push(e);
   sparks(e.x, e.y, 10, COL.violet, 140, 9, 0.5);
+  ring(e.x, e.y, e.r * 3, e.r * 0.8, `rgba(${COL.violet},1)`, 0.4, 4);
 }
 
 // ---------- update ----------
@@ -1823,14 +1848,16 @@ function updateStation(s, dt) {
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   const diff = spawnDifficulty(G.level, G.si, done);
-  const cap = enemyCap(G.level);
+  // one enemy attacks at a time: the gap to the next one only runs while none is around
+  if (enemies.length >= ENEMIES_AT_ONCE) {
+    if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
+    s.spawnT = spawnInterval(diff) * s.gapRoll;
+    return;
+  }
   s.spawnT -= dt;
   if (s.spawnT <= 0 && !nova) {
-    s.spawnT = spawnInterval(diff) * rand(0.8, 1.2);
-    if (enemies.length < cap) {
-      const bombers = enemies.filter((e) => e.type === 'bomber').length;
-      spawnEnemy(pick(spawnableEnemies(G.level, done, bombers)), s);
-    }
+    s.gapRoll = rand(0.8, 1.2);
+    spawnEnemy(pick(spawnableEnemies(G.level, done)), s, viewSpawnPoint(s));
   }
 }
 
@@ -4264,6 +4291,9 @@ window.__bauble = {
   }),
   spawnTest: (t) => spawnEnemy(t, ST(), { x: P.x + rand(-500, 500), y: P.y + rand(-300, 300) }),
   ebCount: () => eb.length,
+  get lastViewSpawn() {
+    return lastViewSpawn;
+  },
   enemyShotTest: (x, y, a, sp) => enemyShot(x, y, a, sp, COL.pink, 7),
   G,
   P,

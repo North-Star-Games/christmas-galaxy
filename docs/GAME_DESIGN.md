@@ -40,20 +40,18 @@ and its tests together, and update this page.
 
 ## Enemies
 
-- Enemies alive at once: 1 on levels 1-4, +1 every four levels (2 on 5-8, 3 on 9-12) up to 4 on level 13, the same
-  for every bauble of a level.
-- **Spawn rate:** a new enemy is tried every 3.9 s at the start of level 1 (±20%, skipped while the cap is full). The
-  interval shrinks steadily with the level, the bauble of the level and the generators already destroyed, down to
-  2.98 s at the start of level 13 and 2.79 s on its last bauble with one generator left.
-- **Enemy count and spawn rate stop growing after level 13:** levels 14-30 keep the cap of 4 and spawn exactly like
-  level 13 (2.98 s falling to 2.79 s; further baubles and generators count as level 13's last ones). The interval
-  ramp itself is unchanged, so levels 1-13 play as before.
+- **One enemy attacks at a time**, on every level. When it is destroyed, the next one arrives after a short gap and
+  warps in right inside the player's view, near the edge of the screen (8% of the shorter side in, 50 to 90 pixels) and
+  as far from the rocket as the screen allows, clear of the force field and generators. Enemies no longer spawn on a
+  timer at the arena's edge.
+- **Gap between enemies:** 3.9 s at the start of level 1 (±20%), shrinking steadily with the level, the bauble of the
+  level and the generators already destroyed, down to 2.98 s at the start of level 13 and 2.79 s on its last bauble
+  with one generator left. The gap only runs while no enemy is around, and stops growing shorter after level 13:
+  levels 14-30 use level 13's gaps (further baubles and generators count as level 13's last ones).
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,
   bombers from level 3.
-- **Bombers alive at once** follow the three green tiers of the tree: at most 1 in the bottom tier (levels 1-15), 2 in
-  the middle tier (16-26) and 3 in the top tier (27-30), always within the overall enemy cap.
 - Bomber hit points: 10 + level (11 on level 1, 23 from level 13).
 - **Hit points stop growing after level 13:** generators (9 + 2 × level: 11 on level 1, 35 from level 13), shield
   generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from

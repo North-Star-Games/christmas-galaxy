@@ -39,6 +39,35 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
+  test('keeps one enemy attacking, spawned in view near the edge of the screen', async ({ page }) => {
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => (window.__bauble.P.inv = 999));
+    const checkSpawn = async () => {
+      await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 8_000 }).toBe(1);
+      const q = await game(page, () => window.__bauble.lastViewSpawn);
+      expect(q).not.toBeNull();
+      // inside the screen, on the inset edge, away from the rocket
+      const edge = Math.min(q.sx, q.W - q.sx, q.sy, q.H - q.sy);
+      expect(edge).toBeCloseTo(q.inset, 0);
+      expect(q.d).toBeGreaterThan((Math.min(q.W, q.H) / 2 - q.inset) * 0.5);
+    };
+    await checkSpawn();
+    // still only one enemy a few seconds later
+    await page.waitForTimeout(4500);
+    expect(await game(page, () => window.__bauble.enemies.length)).toBe(1);
+    // destroy it: the next one arrives after a gap of a few seconds
+    await game(page, () => {
+      window.__bauble.enemies[0].hp = 0;
+      window.__bauble.enemies[0].silent = true;
+    });
+    await expect.poll(() => game(page, () => window.__bauble.enemies.length)).toBe(0);
+    await page.waitForTimeout(1500);
+    expect(await game(page, () => window.__bauble.enemies.length)).toBe(0);
+    await checkSpawn();
+    expect(errors).toEqual([]);
+  });
+
   test('pauses and resumes', async ({ page, isMobile }) => {
     test.skip(isMobile, 'keyboard test');
     await openGame(page);

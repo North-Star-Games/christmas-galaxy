@@ -88,14 +88,34 @@ export const generatorSpread = (L) => ({
 
 // ---------- enemies ----------
 /**
- * The number of enemies and the spawn speed grow with the level only up to level 13, like hit points: levels 14-30
- * spawn enemies exactly like level 13.
+ * Exactly one enemy attacks the player at a time, on every level. When it is gone, the next one warps in after the
+ * spawn gap (spawnInterval below), inside the player's view near the edge of the screen.
  */
-export const SPAWN_LEVEL_CAP = 13;
-const spawnLevel = (L) => Math.min(L, SPAWN_LEVEL_CAP);
+export const ENEMIES_AT_ONCE = 1;
 
-/** Enemies alive at once: 1 on levels 1-4, +1 every four levels, 4 from level 13; the same for every bauble of a level. */
-export const enemyCap = (L) => 1 + Math.floor((spawnLevel(L) - 1) / 4);
+/** The spawn gap shrinks with the level only up to level 13, like hit points: levels 14-30 spawn like level 13. */
+export const SPAWN_LEVEL_CAP = 13;
+
+/**
+ * A point on the edge of the screen, inset from it: t in [0, 1) walks once around the inset rectangle of a w x h
+ * screen. Enemies spawn at such points, so they appear in view but at its fringe, away from the rocket.
+ */
+export function fringePoint(t, w, h, inset) {
+  const iw = Math.max(0, w - 2 * inset),
+    ih = Math.max(0, h - 2 * inset),
+    per = 2 * (iw + ih) || 1;
+  let d = (((t % 1) + 1) % 1) * per;
+  if (d < iw) return { x: inset + d, y: inset };
+  d -= iw;
+  if (d < ih) return { x: w - inset, y: inset + d };
+  d -= ih;
+  if (d < iw) return { x: w - inset - d, y: h - inset };
+  d -= iw;
+  return { x: inset, y: h - inset - d };
+}
+
+/** How far inside the screen edge enemies appear: 8% of the shorter side, between 50 and 90 pixels. */
+export const fringeInset = (w, h) => clamp(Math.min(w, h) * 0.08, 50, 90);
 
 /** Enemy sharpness, 0 on level 1 to 1 from level 9: prediction and aim accuracy. */
 export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
@@ -132,7 +152,7 @@ export const spawnDifficulty = (L, baubleIndex, generatorsDown) => {
 export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
 
 /**
- * Spawn interval ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
+ * Spawn gap ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
  * 37.7, where level 30's hardest moment used to be. Kept as it was so levels 1-13 did not change; since the cap the
  * game never gets past 15.5, so the fastest interval is about 2.79 s and the 1.1 s end of the ramp is never reached.
  */
@@ -140,16 +160,13 @@ export const SPAWN_INTERVAL_START = 3.9;
 export const SPAWN_INTERVAL_FLOOR = 1.1;
 export const SPAWN_RAMP_DIFFICULTY = hardestSpawnDifficulty(TREE_SLOTS);
 
-/** Seconds until the next spawn attempt (before the random +-20%): 3.9 at the start of level 1, 2.79 at the fastest. */
+/** Seconds from one enemy's end to the next one's arrival (before the random +-20%): 3.9 on level 1, 2.79 at least. */
 export const spawnInterval = (diff) =>
   clamp(
     SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (SPAWN_RAMP_DIFFICULTY - 1),
     SPAWN_INTERVAL_FLOOR,
     SPAWN_INTERVAL_START,
   );
-
-/** Bombers alive at once: 1 in the tree's bottom tier, 2 in the middle tier, 3 in the top tier. */
-export const maxBombers = (L) => 1 + tierOf(L);
 
 /** Bomber hit points: 10 + L (it was 10 + 2L), so 23 from level 13. */
 export const bomberHp = (L) => 10 + hpLevel(L);
@@ -159,9 +176,9 @@ export const droneHp = (L) => 3 + (hpLevel(L) >> 2);
 export const dartHp = (L) => 2 + (hpLevel(L) >> 2);
 
 /** Weighted list of enemy types that may spawn now (pick one uniformly). */
-export function spawnableEnemies(L, generatorsDown, bombersAlive) {
+export function spawnableEnemies(L, generatorsDown) {
   const types = ['drone', 'drone'];
   if (L >= 2 || generatorsDown >= 1) types.push('dart', 'dart');
-  if ((L >= 3 || generatorsDown >= 2) && bombersAlive < maxBombers(L)) types.push('bomber');
+  if (L >= 3 || generatorsDown >= 2) types.push('bomber');
   return types;
 }

@@ -121,13 +121,26 @@ describe('hit points', () => {
 });
 
 describe('enemies', () => {
-  it('caps enemies alive at 1 on levels 1-4, then +1 every four levels up to 4 on level 13', () => {
-    expect([1, 4, 5, 8, 9, 10, 12, 13, 14, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4]);
-    for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) expect(R.enemyCap(L)).toBe(4);
+  it('sends exactly one enemy at a time on every level', () => {
+    expect(R.ENEMIES_AT_ONCE).toBe(1);
   });
 
-  it('keeps every bomber limit within the enemy cap', () => {
-    for (const L of levels) expect(R.maxBombers(L)).toBeLessThanOrEqual(R.enemyCap(L));
+  it('spawns enemies on the inset edge of the screen', () => {
+    const [w, h, m] = [1000, 600, 80];
+    expect(R.fringePoint(0, w, h, m)).toEqual({ x: 80, y: 80 });
+    // perimeter of the 840 x 440 inset rectangle is 2560
+    expect(R.fringePoint(420 / 2560, w, h, m)).toEqual({ x: 500, y: 80 });
+    expect(R.fringePoint((840 + 220) / 2560, w, h, m)).toEqual({ x: 920, y: 300 });
+    expect(R.fringePoint((840 + 440 + 840) / 2560, w, h, m)).toEqual({ x: 80, y: 520 });
+    expect(R.fringePoint(1.25, w, h, m)).toEqual(R.fringePoint(0.25, w, h, m));
+    for (let i = 0; i < 100; i++) {
+      const p = R.fringePoint(i / 100, w, h, m);
+      const edge = Math.min(p.x - m, w - m - p.x, p.y - m, h - m - p.y);
+      expect(edge).toBeCloseTo(0);
+    }
+    expect(R.fringeInset(400, 800)).toBe(50);
+    expect(R.fringeInset(1000, 900)).toBe(72);
+    expect(R.fringeInset(3000, 2000)).toBe(90);
   });
 
   it('ramps skill from 0 on level 1 to 1 from level 9', () => {
@@ -156,7 +169,7 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('spawns faster as difficulty rises, from 3.9 seconds on the same ramp as before', () => {
+  it('shortens the gap between enemies as difficulty rises, from 3.9 seconds on the same ramp as before', () => {
     expect(R.spawnInterval(1)).toBeCloseTo(3.9);
     expect(R.spawnInterval(0)).toBe(3.9);
     expect(R.spawnInterval(100)).toBe(1.1);
@@ -190,11 +203,10 @@ describe('enemies', () => {
   });
 
   it('unlocks darts on level 2 and bombers on level 3', () => {
-    expect(new Set(R.spawnableEnemies(1, 0, 0))).toEqual(new Set(['drone']));
-    expect(new Set(R.spawnableEnemies(1, 1, 0))).toEqual(new Set(['drone', 'dart']));
-    expect(new Set(R.spawnableEnemies(3, 0, 0))).toEqual(new Set(['drone', 'dart', 'bomber']));
-    expect(R.spawnableEnemies(3, 0, 1)).not.toContain('bomber'); // one bomber at a time in the bottom tier
-    expect(R.spawnableEnemies(15, 0, 1)).not.toContain('bomber');
+    expect(new Set(R.spawnableEnemies(1, 0))).toEqual(new Set(['drone']));
+    expect(new Set(R.spawnableEnemies(1, 1))).toEqual(new Set(['drone', 'dart']));
+    expect(new Set(R.spawnableEnemies(1, 2))).toEqual(new Set(['drone', 'dart', 'bomber']));
+    expect(new Set(R.spawnableEnemies(3, 0))).toEqual(new Set(['drone', 'dart', 'bomber']));
   });
 
   it('gives bombers 10 + L hit points, up to level 13', () => {
@@ -206,14 +218,5 @@ describe('enemies', () => {
   it('gives drones and darts one more hit point every four levels, up to level 13', () => {
     expect([1, 4, 8, 12, 13, 30].map(R.droneHp)).toEqual([3, 4, 5, 6, 6, 6]);
     expect([1, 4, 8, 12, 13, 30].map(R.dartHp)).toEqual([2, 3, 4, 5, 5, 5]);
-  });
-
-  it('allows 1 bomber in the bottom tree tier, 2 in the middle and 3 in the top', () => {
-    for (let L = 1; L <= R.TREE_SLOTS; L++) {
-      const want = L <= 15 ? 1 : L <= 26 ? 2 : 3;
-      expect(R.maxBombers(L)).toBe(want);
-      expect(R.spawnableEnemies(L, 9, want - 1)).toContain('bomber');
-      expect(R.spawnableEnemies(L, 9, want)).not.toContain('bomber');
-    }
   });
 });
