@@ -65,6 +65,7 @@ src/
   game/storage.js       saved run, checkpoint, best score, settings (localStorage)
   lib/math.js           math and geometry helpers
   lib/noise.js          Perlin noise for the nebula and black hole textures
+  lib/sky.js            the coloured sky behind everything, painted and dithered once
 public/                 copied as is: PWA manifest, icons, Cloudflare _headers
 scripts/make-icons.mjs  renders public/icons/icon.svg to the PNG icons
 tests/unit/             Vitest unit tests

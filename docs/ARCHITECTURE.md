@@ -9,6 +9,7 @@ framework and no runtime dependency.
 | ---------------------- | --------------------------------------------------------------------------- | ----- | ---------- |
 | `src/lib/math.js`      | math helpers, seeded PRNG (`mulberry`), ray, segment and intercept geometry | no    | unit       |
 | `src/lib/noise.js`     | seeded Perlin noise and fBm for procedural textures                         | no    | unit       |
+| `src/lib/sky.js`       | the sky gradient and glows, in floating point with one pass of random grain | no    | unit       |
 | `src/game/rules.js`    | every rule and difficulty curve as a pure function of the level             | no    | unit       |
 | `src/game/palettes.js` | sky palettes, bauble looks, generator crystal colours                       | no    | unit       |
 | `src/game/storage.js`  | the saved game in `localStorage`, safe when storage is blocked              | no    | unit       |
