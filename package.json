@@ -1,0 +1,37 @@
+{
+  "name": "christmas-galaxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bauble rescue: a 2D Christmas space shooter for touch, gamepad, mouse and keyboard, built into one self-contained HTML file.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run test && npm run build && npm run test:e2e",
+    "deploy": "npm run build && wrangler deploy",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

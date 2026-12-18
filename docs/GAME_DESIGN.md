@@ -1,0 +1,73 @@
+# Game design
+
+The decisions that shape how Bauble rescue plays. When a rule here changes, change `src/game/rules.js` (or the engine)
+and its tests together, and update this page.
+
+## Goal and progression
+
+- Each level traps one or more Christmas baubles inside force fields. Destroying all the generators around a bauble
+  frees it; a starwind then scrolls the screen and pushes the rocket on to the next bauble.
+- Level L has `1 + floor((L - 1) / 3)` baubles: one more every three levels.
+- The level ends as soon as its last bauble is freed (there is no exit gate).
+- After each level the camera zooms out to the **Christmas tree galaxy**: 30 slots in rows of 8, 7, 6, 5, 3 and the
+  topper, filled from the bottom. Slot L shows the last bauble of level L.
+- Level 30 is the finale: the topper star lights up, "The Christmas galaxy is saved!", and the game ends (play again
+  from level 1).
+- **Checkpoints:** completing a tree row (after levels 8, 15, 21, 26 and 29) is a permanent checkpoint. New games and
+  game-over restarts may start at the first level of the first unfinished row (fresh continues, score 0); starting from
+  level 1 is always offered too.
+
+## The rocket
+
+- No inertia: the rocket flies where it points at a speed set by the engine power and stops when released (rocket speed
+  420). Enemies follow the same movement rules, for fairness.
+- **Shield:** 6 points (red baubles in the HUD). No regeneration and no pickups; +1 for each bauble freed and +1 more for
+  finishing the level. The shield carries over to the next level; replaying or restarting a level uses the shield the
+  level began with.
+- **One rocket per attempt:** a destroyed rocket is game over. There are 3 continues for the whole game (a continue
+  restarts the current level with a full shield); after that, restart from level 1 or the checkpoint. The run is saved,
+  so reloading the page can't refill continues.
+- Hits show a big red growing and fading ring around the rocket and a red flash at the screen edges.
+- **Star nova** (special weapon): start with 3, +1 for every 3 baubles freed in the game. A huge shockwave from the
+  rocket wipes out the enemies and enemy shots it touches (the rest are destroyed when it ends) and gives the same 1.1 s
+  of invincibility as a hit.
+- **Weapon power-ups:** one per bauble, at a random time and place: laser (continuous scorching beam), homing missiles,
+  spread shot. Lost on any hit, and reset at the start of a level.
+
+## Enemies
+
+- Enemies alive at once: 1 on levels 1 and 2, +1 every two levels, the same for every bauble of a level.
+- Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at about 630),
+  **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,
+  bombers from level 3.
+- The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
+  ramps from level 1 to level 9.
+- **Cover:** the baubles, their force fields and the generators block enemy shots and charging darts (darts crash).
+  The player can hide; enemies flank to regain a line of fire and only shoot with a clear line.
+- Generators never shoot.
+- No score "bits" float to the player after kills.
+
+## Levels and look
+
+- Levels are procedural and seeded by the level number.
+- Variety grows with the level: bauble radius about 55 to 230, generators 70 to 630 beyond the field, uneven angles.
+- The camera keeps a constant zoom. It follows the rocket, but a slice of the bauble (about 4% of the screen) always
+  stays in view and the rocket stays on screen; that limits how far the rocket can fly, and the generators are placed
+  within that reach.
+- Background parallax, fastest to slowest: the bauble and world (1.0), planets (about 0.42), deep-space wonders (black
+  holes, supernovas, pulsars, nebulae; about 0.2), stars (0.02 to 0.08). Black holes and nebulae use realistic
+  procedural textures (a lensed accretion disk, fBm gas clouds).
+- The sky palette changes every level (violet, ocean, crimson, aurora, amber, indigo, rose, ice, cycling), and each
+  bauble of a level gets a different generator crystal colour.
+- The overall look: colourful and magical, a 2D starry galaxy.
+
+## Controls
+
+- **Touch:** twin sticks. A floating move stick on the left (direction = facing and movement, distance from the centre
+  = speed) and a floating aim stick on the right that replaces a fire button (touching it shoots, its direction sets
+  the shot direction). The sticks rest where they were last used (saved). The nova button sits just above the right
+  stick, semi-transparent; only its count badge is solid when a nova is available.
+- **Gamepad:** left stick moves (tilt = speed), right stick aims and fires (RT and RB also fire), B fires a nova, A
+  presses menu buttons, Start pauses.
+- **Desktop:** W A S D or the arrow keys fly directly, the mouse aims independently, the left button shoots, Space
+  fires a nova, P pauses.

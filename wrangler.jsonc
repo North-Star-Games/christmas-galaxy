@@ -1,0 +1,13 @@
+{
+  // Cloudflare Worker serving the built game as static assets only (no Worker script).
+  // Deployed by .github/workflows/ci.yml on every push to main.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "christmas-galaxy",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+}

@@ -1,0 +1,127 @@
+import { test, expect } from '@playwright/test';
+import { openGame, game, startLevel1 } from './helpers.js';
+
+test.describe('Bauble rescue', () => {
+  test('loads the menu without errors', async ({ page }) => {
+    const errors = await openGame(page);
+    await expect(page).toHaveTitle('Bauble rescue');
+    await expect(page.locator('#menu h1')).toHaveText('Bauble rescue');
+    await expect(page.locator('#playBtn')).toHaveText('Play level 1');
+    const size = await game(page, () => [document.getElementById('c').width, innerWidth]);
+    expect(size[0]).toBeGreaterThanOrEqual(size[1]);
+    await page.waitForTimeout(500); // let a few frames render
+    expect(errors).toEqual([]);
+  });
+
+  test('inlines its scripts and styles into the page', async ({ page }) => {
+    await openGame(page);
+    expect(await page.locator('script[src]').count()).toBe(0);
+    expect(await page.locator('link[rel="stylesheet"]:not([href*="fonts.googleapis.com"])').count()).toBe(0);
+  });
+
+  test('starts level 1 with one bauble and a full shield', async ({ page }) => {
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await expect(page.locator('#hud')).toHaveClass(/\bon\b/);
+    const s = await game(page, () => {
+      const b = window.__bauble;
+      return {
+        level: b.G.level,
+        baubles: b.stations.length,
+        gens: b.stations[0].gens.length,
+        shield: b.P.shield,
+        novas: b.G.bombs,
+        continues: b.G.continues,
+      };
+    });
+    expect(s).toEqual({ level: 1, baubles: 1, gens: 3, shield: 6, novas: 3, continues: 3 });
+    await page.waitForTimeout(1000);
+    expect(errors).toEqual([]);
+  });
+
+  test('pauses and resumes', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard test');
+    await openGame(page);
+    await startLevel1(page);
+    await page.keyboard.press('p');
+    await expect(page.locator('#pause')).toHaveClass(/\bon\b/);
+    await page.locator('#resumeBtn').click();
+    await expect.poll(() => game(page, () => window.__bauble.G.paused)).toBe(false);
+  });
+
+  test('flies with the keyboard', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard test');
+    await openGame(page);
+    await startLevel1(page);
+    const x0 = await game(page, () => window.__bauble.P.x);
+    await page.keyboard.down('KeyD');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('KeyD');
+    const x1 = await game(page, () => window.__bauble.P.x);
+    expect(x1 - x0).toBeGreaterThan(100);
+  });
+
+  test('flies with the touch stick', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'touch test');
+    await openGame(page);
+    await page.locator('#playBtn').tap();
+    await expect.poll(() => game(page, () => window.__bauble.G.state)).toBe('play');
+    const x0 = await game(page, () => window.__bauble.P.x);
+    // drag the left (move) stick to the right with a synthetic touch pointer
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await touch('touchStart', 200, 600);
+    for (let i = 1; i <= 5; i++) {
+      await touch('touchMove', 200 + i * 14, 600);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(600);
+    await touch('touchEnd');
+    const x1 = await game(page, () => window.__bauble.P.x);
+    expect(x1 - x0).toBeGreaterThan(80);
+  });
+
+  test('clearing level 1 shows the tree, saves the run and resumes at level 2', async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => {
+      const b = window.__bauble,
+        s = b.stations[0];
+      b.P.inv = 99; // keep the rocket safe while the generators go down
+      for (const gn of s.gens) {
+        gn.hp = 0;
+        b.killGen(s, gn);
+      }
+    });
+    await expect.poll(() => game(page, () => window.__bauble.G.state), { timeout: 20_000 }).toMatch(/tree|win/);
+    await expect(page.locator('#win')).toHaveClass(/\bon\b/, { timeout: 30_000 });
+    await expect(page.locator('#winTitle')).toHaveText('Level 1 cleared!');
+    await expect(page.locator('#nextBtn')).toHaveText('Level 2');
+    const run = await game(page, () => JSON.parse(localStorage.getItem('bauble-run')));
+    expect(run).toMatchObject({ level: 2, continues: 3, bombs: 3, freed: 1 });
+    await page.reload();
+    await expect(page.locator('#playBtn')).toHaveText('Resume level 2');
+    expect(errors).toEqual([]);
+  });
+
+  test('a destroyed rocket is game over with continues', async ({ page }) => {
+    test.setTimeout(30_000);
+    await openGame(page);
+    await startLevel1(page);
+    await game(page, () => {
+      const b = window.__bauble;
+      b.P.inv = 0;
+      b.P.shield = 1;
+      b.enemyShotTest(b.P.x - 60, b.P.y, 0, 400);
+    });
+    await expect(page.locator('#over')).toHaveClass(/\bon\b/, { timeout: 10_000 });
+    await expect(page.locator('#overTitle')).toHaveText('Rocket destroyed');
+    await expect(page.locator('#contBtn')).toHaveText('Continue (3 left)');
+    await page.locator('#contBtn').click();
+    await expect
+      .poll(() => game(page, () => [window.__bauble.G.state, window.__bauble.G.continues, window.__bauble.P.shield]))
+      .toEqual(['play', 2, 6]);
+  });
+});

@@ -1,0 +1,86 @@
+// Game rules and difficulty curves, as pure functions of the level number.
+// The design decisions behind these numbers are recorded in docs/GAME_DESIGN.md;
+// tests/unit/rules.test.js pins them so a tweak is always a deliberate change.
+import { clamp } from '../lib/math.js';
+
+// ---------- run and progression ----------
+export const TREE_SLOTS = 30; // levels in a full game, one tree slot each
+export const TREE_ROWS = [8, 7, 6, 5, 3, 1]; // slots per tree row, filled from the bottom up
+/** Last level of every tree row except the topper: finishing one saves a permanent checkpoint. */
+export const ROW_ENDS = TREE_ROWS.slice(0, -1).reduce((ends, n) => [...ends, (ends.at(-1) ?? 0) + n], []);
+
+export const STARTING_CONTINUES = 3;
+export const STARTING_NOVAS = 3;
+export const BAUBLES_PER_NOVA = 3;
+export const MAX_SHIELD = 6;
+export const HIT_INVINCIBILITY = 1.1; // seconds; a star nova grants the same
+
+/** Baubles to free in level L: one more every three levels. */
+export const baubleCount = (L) => 1 + Math.floor((L - 1) / 3);
+
+/** True when level L has one more bauble than level L - 1. */
+export const addsBauble = (L) => L > 1 && baubleCount(L) > baubleCount(L - 1);
+
+export const isRowEnd = (L) => ROW_ENDS.includes(L);
+
+/** Checkpoint earned by finishing level L (the next row's first level), or null. */
+export const checkpointAfter = (L) => (isRowEnd(L) ? L + 1 : null);
+
+/** True when freeing the bauble that brings the game total to freedTotal earns a star nova. */
+export const earnsNova = (freedTotal) => freedTotal > 0 && freedTotal % BAUBLES_PER_NOVA === 0;
+
+/** Shield after gaining n points (freed bauble, level bonus), capped at the maximum. */
+export const gainShield = (shield, n = 1, max = MAX_SHIELD) => Math.min(max, shield + n);
+
+/** Points for freeing a bauble in level L. */
+export const baubleScore = (L) => 1000 * L;
+export const GENERATOR_SCORE = 500;
+
+// ---------- level layout ----------
+/** How much bauble sizes vary (log scale): grows with the level. */
+export const sizeVariation = (L) => Math.min(0.72, 0.18 + L * 0.065);
+
+/** Bauble radius for level L from a uniform random number u in [0, 1). */
+export const baubleRadius = (L, u) => clamp(110 * Math.exp((u * 2 - 1) * sizeVariation(L)), 55, 230);
+
+/** Force field radius around a bauble of radius r. */
+export const fieldRadius = (r) => r + 50 + r * 0.12;
+
+/** Generators around bauble i (0-based) of level L. */
+export const generatorCount = (L, i) => 3 + Math.min(4, Math.floor((L - 1) / 2) + i);
+
+export const generatorHp = (L) => 9 + L * 2;
+
+/** Spread of generator distance beyond the field (world units) and of their angles (fraction of even spacing). */
+export const generatorSpread = (L) => ({
+  distVar: Math.min(560, 90 + L * 40),
+  angVar: Math.min(1.1, 0.35 + L * 0.05),
+});
+
+// ---------- enemies ----------
+/** Enemies alive at once: 1 on levels 1-2, +1 every two levels, the same for every bauble of a level. */
+export const enemyCap = (L) => 1 + Math.floor((L - 1) / 2);
+
+/** Enemy sharpness, 0 on level 1 to 1 from level 9: prediction and aim accuracy. */
+export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
+
+/** Top speeds (the rocket flies at 420). */
+export const dartSpeed = (L) => 250 + Math.min(40, (L - 1) * 5);
+export const droneSpeed = (L) => 175 + Math.min(30, (L - 1) * 4);
+export const dartChargeSpeed = (L) => 630 + L * 20;
+
+/**
+ * Seconds until the next spawn attempt (before the random +-20%). diff rises with the
+ * level, the bauble index and the generators already destroyed.
+ */
+export const spawnInterval = (diff) => clamp(4.2 - diff * 0.3, 1.1, 4.2);
+
+export const spawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
+
+/** Weighted list of enemy types that may spawn now (pick one uniformly). */
+export function spawnableEnemies(L, generatorsDown, bombersAlive) {
+  const types = ['drone', 'drone'];
+  if (L >= 2 || generatorsDown >= 1) types.push('dart', 'dart');
+  if ((L >= 3 || generatorsDown >= 2) && bombersAlive < 1 + (L >> 2)) types.push('bomber');
+  return types;
+}
