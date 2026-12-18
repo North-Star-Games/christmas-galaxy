@@ -57,6 +57,8 @@ import {
   spawnInterval,
   enemyFireRate,
   OUT_OF_VIEW_GAPS,
+  HOMING_INTERVAL_MULT,
+  SPAWN_FAR_SHARE,
   droneShotSpeed,
   bomberShotSpeed,
   bomberSpread,
@@ -1277,7 +1279,7 @@ function viewSpawnPoint(s, taken = []) {
   }
   if (!cands.length) return spawnPoint(s, s.arena + 60);
   const far = Math.max(...cands.map((c) => c.d)),
-    p = pick(cands.filter((c) => c.d >= far * 0.75));
+    p = pick(cands.filter((c) => c.d >= far * SPAWN_FAR_SHARE));
   lastViewSpawn = { sx: (p.x - cam.x) * Z + W / 2, sy: (p.y - cam.y) * Z + H / 2, W, H, inset, d: p.d * Z };
   return p;
 }
@@ -1860,21 +1862,27 @@ function updateStation(s, dt) {
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   const diff = spawnDifficulty(G.level, G.si, done);
-  // one spawn clock: from the moment the cap is not full, a gap later the enemies top up to the cap all at once
+  // one spawn clock. Normally enemies arrive one at a time, an interval apart; while the rocket carries homing missiles
+  // the clock runs HOMING_INTERVAL_MULT intervals from the moment the cap is not full and then tops up to the cap at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
-  const gap = spawnInterval(diff) * s.gapRoll,
+  const interval = spawnInterval(diff) * s.gapRoll,
+    topUp = P.weapon === 'homing',
+    gap = interval * (topUp ? HOMING_INTERVAL_MULT : 1),
     cap = enemyCap(G.level);
-  // an enemy that stays out of view for half a gap (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing from then on
+  // picking up or losing homing missiles mid-wait keeps the time already waited
+  if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
+  s.spawnGap = gap;
+  // an enemy that stays out of view for a whole interval (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing
   for (const e of enemies) {
     if (e.hp <= 0 || e.dieT !== undefined) continue;
     if (onScreen(e.x, e.y, -e.r)) e.offT = 0;
-    else if ((e.offT = (e.offT || 0) + dt) >= gap * OUT_OF_VIEW_GAPS) {
+    else if ((e.offT = (e.offT || 0) + dt) >= interval * OUT_OF_VIEW_GAPS) {
       e.hp = 0;
       e.gone = true;
     }
   }
   const live = enemies.filter((e) => e.hp > 0);
-  // while the cap is full the clock waits, so the top-up comes a full gap after the cap stops being full
+  // while the cap is full the clock waits, so the next arrival comes a full gap after the cap stops being full
   if (live.length >= cap) {
     s.spawnT = gap;
     return;
@@ -1882,10 +1890,11 @@ function updateStation(s, dt) {
   s.spawnT -= dt;
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
-    s.spawnT = spawnInterval(diff) * s.gapRoll;
+    s.spawnGap = undefined;
+    s.spawnT = spawnInterval(diff) * s.gapRoll * (topUp ? HOMING_INTERVAL_MULT : 1);
     let bombers = live.filter((e) => e.type === 'bomber').length;
     const placed = [];
-    for (let n = live.length; n < cap; n++) {
+    for (let n = live.length; n < (topUp ? cap : live.length + 1); n++) {
       const type = pick(spawnableEnemies(G.level, done, bombers));
       if (type === 'bomber') bombers++;
       const at = viewSpawnPoint(s, placed);
