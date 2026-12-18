@@ -17,6 +17,7 @@ import {
   interceptTime,
 } from './lib/math.js';
 import { fbm } from './lib/noise.js';
+import { paintSky } from './lib/sky.js';
 import { COL, SKIES, skyFor, NEB_PAL, baubleLook, lastLook, crystalFor } from './game/palettes.js';
 import {
   TREE_SLOTS,
@@ -82,7 +83,7 @@ function resize() {
   cv.style.height = H + 'px';
   BASE = Math.min(Math.sqrt((W * H) / 620000), Math.min(W, H) / 540);
   U = clamp(Math.min(W, H) / 430, 0.85, 1.35);
-  buildNebula();
+  rebuildNebulaSoon();
   try {
     for (const st of stations) fitStation(st);
   } catch (e) {} // stations may not exist yet on the first call
@@ -112,45 +113,18 @@ function setSky(L) {
   if (W) buildNebula();
 }
 function buildNebula() {
-  const w = Math.max(2, Math.ceil(W / 2)),
-    h = Math.max(2, Math.ceil(H / 2));
+  // the sky is painted in floating point and dithered once (src/lib/sky.js): canvas gradients left a visible grid
+  const w = Math.max(2, Math.ceil(W)),
+    h = Math.max(2, Math.ceil(H));
   nebula = mk(w, h);
-  const x = nebula.getContext('2d');
-  let gr = x.createLinearGradient(0, 0, w * 0.3, h);
-  gr.addColorStop(0, sky.base[0]);
-  gr.addColorStop(0.5, sky.base[1]);
-  gr.addColorStop(1, sky.base[2]);
-  x.fillStyle = gr;
-  x.fillRect(0, 0, w, h);
-  x.globalCompositeOperation = 'lighter';
-  const cols = sky.cols;
-  const rr = mulberry(7 + SKIES.indexOf(sky) * 31);
-  for (let i = 0; i < 16; i++) {
-    const cx = rr() * w,
-      cy = rr() * h,
-      r = (0.18 + rr() * 0.45) * Math.max(w, h),
-      c = cols[(rr() * cols.length) | 0];
-    const a = 0.06 + rr() * 0.14;
-    gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    gr.addColorStop(0, `rgba(${c},${a})`);
-    gr.addColorStop(0.6, `rgba(${c},${a * 0.35})`);
-    gr.addColorStop(1, `rgba(${c},0)`);
-    x.fillStyle = gr;
-    x.fillRect(0, 0, w, h);
-  }
-  // milky band
-  x.save();
-  x.translate(w / 2, h / 2);
-  x.rotate(-0.45);
-  x.scale(1, 0.22);
-  gr = x.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h) * 0.7);
-  gr.addColorStop(0, `rgba(${sky.band},.13)`);
-  gr.addColorStop(1, `rgba(${sky.band},0)`);
-  x.fillStyle = gr;
-  x.beginPath();
-  x.arc(0, 0, Math.max(w, h) * 0.7, 0, TAU);
-  x.fill();
-  x.restore();
+  nebula.getContext('2d').putImageData(new ImageData(paintSky(w, h, sky, 7 + SKIES.indexOf(sky) * 31), w, h), 0, 0);
+}
+// window drags fire many resize events: show the old sky stretched and repaint once the size settles
+let nebulaT = 0;
+function rebuildNebulaSoon() {
+  if (!nebula) return buildNebula();
+  clearTimeout(nebulaT);
+  nebulaT = setTimeout(buildNebula, 150);
 }
 
 // Christmas ball sprite
