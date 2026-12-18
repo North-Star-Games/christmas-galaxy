@@ -43,6 +43,13 @@ describe('progression', () => {
     expect(R.gainShield(5, 2)).toBe(6);
   });
 
+  it('takes a hit on the power-up when the rocket carries one, otherwise on the shield', () => {
+    expect(R.shieldAfterHit(4)).toBe(3);
+    expect(R.shieldAfterHit(4, 1, false)).toBe(3);
+    expect(R.shieldAfterHit(4, 1, true)).toBe(4);
+    expect(R.shieldAfterHit(1, 1, true)).toBe(1);
+  });
+
   it('scores baubles by level', () => {
     expect(R.baubleScore(1)).toBe(1000);
     expect(R.baubleScore(12)).toBe(12000);
