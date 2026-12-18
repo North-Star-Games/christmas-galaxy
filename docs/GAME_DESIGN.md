@@ -24,8 +24,8 @@ and its tests together, and update this page.
 
 - No inertia: the rocket flies where it points at a speed set by the engine power and stops when released (rocket speed
   420). Enemies follow the same movement rules, for fairness.
-- **Shield:** 6 points (red baubles in the HUD). No regeneration and no pickups; +1 for each bauble freed and +1 more for
-  finishing the level. The shield carries over to the next level; replaying or restarting a level uses the shield the
+- **Shield:** 6 points (red baubles in the HUD). No regeneration and no pickups; +1 for each bauble freed, +1 for each shield
+  bubble brought down (S, 2026-12-18) and +1 more for finishing the level. The shield carries over to the next level; replaying or restarting a level uses the shield the
   level began with.
 - **One rocket per attempt:** a destroyed rocket is game over. There are 3 continues for the whole game (a continue
   restarts the current level with a full shield); after that, restart from level 1 or the checkpoint. The run is saved,
@@ -90,7 +90,8 @@ and its tests together, and update this page.
   generators**: metal trident heads with a slightly 3D, space-gear look (an engine pod at the back, glowing circuit
   traces), their prongs facing the generator they protect and linked to its bubble by thin pulsing beams. Each bauble
   of a level gives its tridents a different colour. The bubble stops every shot (bullets, laser, missiles) until all
-  three are destroyed; then the generator can be destroyed as usual.
+  three are destroyed; then the generator can be destroyed as usual, and bringing the bubble down gives the rocket one
+  shield point (never above the maximum).
 - Protected generators per bauble: none on the bottom row (levels 1-8), 1 on levels 9-15, 2 on 16-21, 3 on 22-26, 4 on
   27-29 and 5 on the topper (level 30), the same for every bauble of a level.
 - The three shield generators of a generator sit unevenly around it, in angle and distance. They are weaker than a

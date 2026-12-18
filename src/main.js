@@ -2252,6 +2252,11 @@ function killWard(s, w) {
     sparks(gn.x, gn.y, 24, gn.c.glow, 260, 9, 0.5);
     SFX.field();
     setBanner('Shield down!', 'That generator can be destroyed now', 1.6);
+    // bringing a bubble down earns one shield point
+    if (!P.dead) {
+      P.shield = gainShield(P.shield, 1, P.maxShield);
+      popText(P.x, P.y - 30, 'Shield +1', '#9dffbf');
+    }
   }
 }
 function killGen(s, gn) {

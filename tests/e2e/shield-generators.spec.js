@@ -56,12 +56,19 @@ test('from the second tree row, shield generators protect a generator until they
     await game(page, (gi) => window.__bauble.stations[0].gens[gi].max, gi),
   );
 
-  // knock out the shield generators, then the same shots hurt it
-  await game(page, () => {
+  // knock out the shield generators: the bubble drops, earning one shield point, then the same shots hurt it
+  const shields = await game(page, () => {
     const b = window.__bauble,
       s = b.stations[0];
-    for (const w of s.wards) b.killWard(s, w);
+    b.P.shield = 3;
+    const seen = [];
+    for (const w of s.wards) {
+      b.killWard(s, w);
+      seen.push(b.P.shield);
+    }
+    return seen;
   });
+  expect(shields).toEqual([3, 3, 4]);
   await shootAt(page, gi);
   await expect
     .poll(() =>
