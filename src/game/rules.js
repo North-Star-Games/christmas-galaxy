@@ -49,8 +49,11 @@ export const baubleRadius = (L, u) => clamp(110 * Math.exp((u * 2 - 1) * sizeVar
 /** Force field radius around a bauble of radius r. */
 export const fieldRadius = (r) => r + 50 + r * 0.12;
 
-/** Generators around bauble i (0-based) of level L. */
-export const generatorCount = (L, i) => 3 + Math.min(4, Math.floor((L - 1) / 2) + i);
+/**
+ * Generators around bauble i (0-based) of level L: 3 on the bottom tree row and one more on each row above it (8 on
+ * the topper), the same for every bauble of a level.
+ */
+export const generatorCount = (L, i) => 3 + rowOf(L);
 
 export const generatorHp = (L) => 9 + L * 2;
 

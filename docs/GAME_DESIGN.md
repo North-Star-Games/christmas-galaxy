@@ -9,6 +9,8 @@ and its tests together, and update this page.
   frees it; a starwind then scrolls the screen and pushes the rocket on to the next bauble.
 - A level has one bauble per tree row it sits on, counted from the bottom: levels 1-8 have 1, 9-15 have 2, 16-21
   have 3, 22-26 have 4, 27-29 have 5 and the topper (level 30) has 6. The count rises only when a new row starts.
+- Each bauble has 3 force field generators on the bottom row (levels 1-8) and one more on each row above it: 4 on
+  levels 9-15, 5 on 16-21, 6 on 22-26, 7 on 27-29 and 8 on the topper (level 30), the same for every bauble of a level.
 - The level ends as soon as its last bauble is freed (there is no exit gate).
 - After each level the camera zooms out to the **Christmas tree galaxy**: 30 slots in rows of 8, 7, 6, 5, 3 and the
   topper, filled from the bottom. Slot L shows the last bauble of level L.
