@@ -153,7 +153,21 @@ describe('enemies', () => {
     expect(new Set(R.spawnableEnemies(1, 0, 0))).toEqual(new Set(['drone']));
     expect(new Set(R.spawnableEnemies(1, 1, 0))).toEqual(new Set(['drone', 'dart']));
     expect(new Set(R.spawnableEnemies(3, 0, 0))).toEqual(new Set(['drone', 'dart', 'bomber']));
-    expect(R.spawnableEnemies(3, 0, 1)).not.toContain('bomber'); // one bomber at a time early on
-    expect(R.spawnableEnemies(4, 0, 1)).toContain('bomber');
+    expect(R.spawnableEnemies(3, 0, 1)).not.toContain('bomber'); // one bomber at a time in the bottom tier
+    expect(R.spawnableEnemies(15, 0, 1)).not.toContain('bomber');
+  });
+
+  it('gives bombers 10 + L hit points', () => {
+    expect(R.bomberHp(1)).toBe(11);
+    expect(R.bomberHp(30)).toBe(40);
+  });
+
+  it('allows 1 bomber in the bottom tree tier, 2 in the middle and 3 in the top', () => {
+    for (let L = 1; L <= R.TREE_SLOTS; L++) {
+      const want = L <= 15 ? 1 : L <= 26 ? 2 : 3;
+      expect(R.maxBombers(L)).toBe(want);
+      expect(R.spawnableEnemies(L, 9, want - 1)).toContain('bomber');
+      expect(R.spawnableEnemies(L, 9, want)).not.toContain('bomber');
+    }
   });
 });

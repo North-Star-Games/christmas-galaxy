@@ -22,6 +22,7 @@ import { COL, SKIES, skyFor, NEB_PAL, baubleLook, lastLook, crystalFor, tridentF
 import {
   TREE_SLOTS,
   TREE_ROWS,
+  bomberHp,
   STARTING_CONTINUES,
   STARTING_NOVAS,
   MAX_SHIELD,
@@ -1290,7 +1291,7 @@ function spawnEnemy(type, s, at) {
   if (type === 'bomber')
     Object.assign(e, {
       r: 27,
-      hp: 10 + L * 2,
+      hp: bomberHp(L),
       spd: 80,
       acc: 140,
       turn: 2,

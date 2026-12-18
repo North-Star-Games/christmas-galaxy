@@ -48,6 +48,9 @@ and its tests together, and update this page.
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at about 630),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,
   bombers from level 3.
+- **Bombers alive at once** follow the three green tiers of the tree: at most 1 in the bottom tier (levels 1-15), 2 in
+  the middle tier (16-26) and 3 in the top tier (27-30), always within the overall enemy cap.
+- Bomber hit points: 10 + level (11 on level 1, 40 on level 30).
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).
