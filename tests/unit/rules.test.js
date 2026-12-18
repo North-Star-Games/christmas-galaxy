@@ -105,8 +105,8 @@ describe('level layout', () => {
 });
 
 describe('enemies', () => {
-  it('caps enemies alive at 1 on levels 1-2, then +1 every two levels', () => {
-    expect([1, 2, 3, 4, 5, 6, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 15, 15]);
+  it('caps enemies alive at 1 on levels 1-4, then +1 every four levels', () => {
+    expect([1, 4, 5, 8, 9, 10, 12, 13, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 8, 8]);
   });
 
   it('ramps skill from 0 on level 1 to 1 from level 9', () => {
