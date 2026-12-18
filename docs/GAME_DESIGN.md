@@ -56,7 +56,8 @@ and its tests together, and update this page.
   generators. Enemies no longer spawn on a timer at the arena's edge.
 - **Escaping an enemy:** an enemy that stays out of view for one spawn interval (`OUT_OF_VIEW_GAPS` = 1, about 3.9 s
   on level 1, never doubled) leaves quietly, with no score, and counts as missing from then on, like a destroyed one.
-- **Only one bomber at a time**, anywhere in the game (they are the strongest enemy).
+- **Only one bomber at a time**, anywhere in the game (they are the strongest enemy), and **at most two drones at a
+  time** (S, 2026-12-18: three is too much). Darts have no limit of their own beyond the cap.
 - **Spawn interval:** 3.9 s at the start of level 1 (±20%), shrinking steadily with the level, the bauble of the level
   and the generators already destroyed, down to 2.98 s at the start of level 13 and 2.79 s on its last bauble with one
   generator left. The clock counts from the moment the cap stops being full (later losses do not restart it) and waits
