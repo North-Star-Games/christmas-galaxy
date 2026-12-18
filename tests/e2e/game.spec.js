@@ -203,6 +203,53 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
+  test('regular shots get a slight aim assist, power-up shots do not', async ({ page }) => {
+    const errors = await openGame(page);
+    await startLevel1(page);
+    const r = await game(page, () => {
+      const b = window.__bauble,
+        { G, P } = b,
+        s = b.stations[G.si],
+        away = Math.atan2(P.y - s.y, P.x - s.x),
+        phase = G.phase;
+      // one still enemy just off the line of fire, away from the bauble; the generators are left out of the test
+      b.enemies.length = 0;
+      b.spawnTest('drone');
+      const e = b.enemies.at(-1);
+      P.vx = P.vy = 0;
+      P.aimA = away;
+      const at = (d, side) => ({
+        x: P.x + Math.cos(away) * d - Math.sin(away) * side,
+        y: P.y + Math.sin(away) * d + Math.cos(away) * side,
+      });
+      const shoot = (off, o) => {
+        Object.assign(e, at(320, 22), { vx: 0, vy: 0 });
+        b.shootPlayer(off, o);
+        const q = b.pb.at(-1);
+        return { a: Math.atan2(q.vy, q.vx), toEnemy: Math.atan2(e.y - q.y, e.x - q.x) };
+      };
+      G.phase = 'transit';
+      const shot = shoot();
+      const spread = shoot(0, { kind: 'spread', dmg: 0.4, life: 0.6 });
+      Object.assign(e, at(320, 120));
+      b.shootPlayer();
+      const far = Math.atan2(b.pb.at(-1).vy, b.pb.at(-1).vx);
+      G.phase = phase;
+      const diff = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+      return {
+        assisted: diff(shot.a, shot.toEnemy),
+        moved: diff(shot.a, away),
+        spread: diff(spread.a, away),
+        far: diff(far, away),
+      };
+    });
+    expect(r.assisted).toBeLessThan(0.002);
+    expect(r.moved).toBeGreaterThan(0.03);
+    expect(r.spread).toBeLessThan(1e-9);
+    expect(r.far).toBeLessThan(1e-9);
+    expect(errors).toEqual([]);
+  });
+
   test('a destroyed rocket is game over with continues', async ({ page }) => {
     test.setTimeout(30_000);
     await openGame(page);

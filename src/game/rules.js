@@ -1,7 +1,7 @@
 // Game rules and difficulty curves, as pure functions of the level number.
 // The design decisions behind these numbers are recorded in docs/GAME_DESIGN.md;
 // tests/unit/rules.test.js pins them so a tweak is always a deliberate change.
-import { clamp } from '../lib/math.js';
+import { angDiff, clamp, hyp, interceptTime } from '../lib/math.js';
 
 // ---------- run and progression ----------
 export const TREE_SLOTS = 30; // levels in a full game, one tree slot each
@@ -44,6 +44,40 @@ export const shieldAfterHit = (shield, n = 1, hasWeapon = false) => (hasWeapon ?
 /** Points for freeing a bauble in level L. */
 export const baubleScore = (L) => 1000 * L;
 export const GENERATOR_SCORE = 500;
+
+// ---------- player aim ----------
+/** Regular shots bend at most this far (radians, about 6 degrees) toward a target. */
+export const AIM_ASSIST_ANGLE = 0.1;
+/** ...and only toward a target they would miss by at most this much (world units) beyond its own radius. */
+export const AIM_ASSIST_MISS = 40;
+
+/**
+ * Slight aim assist for regular shots. A shot of the given speed and range, fired from (ox, oy) at angle aim, is
+ * turned to the lead point of the target closest to its line (targets: { x, y, vx, vy, r }), provided that point is
+ * in range and within AIM_ASSIST_ANGLE of the aim and the shot would pass within r + AIM_ASSIST_MISS of it.
+ * Otherwise the aim is returned unchanged.
+ */
+export function assistedAim(ox, oy, aim, speed, range, targets) {
+  let best = aim,
+    bestErr = Infinity;
+  for (const t of targets) {
+    const rx = t.x - ox,
+      ry = t.y - oy,
+      vx = t.vx || 0,
+      vy = t.vy || 0,
+      tt = interceptTime(rx, ry, vx, vy, speed),
+      lx = rx + vx * tt,
+      ly = ry + vy * tt,
+      d = hyp(lx, ly);
+    if (d < 1 || d > range) continue;
+    const want = Math.atan2(ly, lx),
+      err = Math.abs(angDiff(want, aim));
+    if (err > Math.min(AIM_ASSIST_ANGLE, Math.atan2((t.r || 0) + AIM_ASSIST_MISS, d)) || err >= bestErr) continue;
+    best = want;
+    bestErr = err;
+  }
+  return best;
+}
 
 // ---------- level layout ----------
 /** How much bauble sizes vary (log scale): grows with the level. */
