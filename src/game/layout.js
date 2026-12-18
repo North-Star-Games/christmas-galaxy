@@ -5,15 +5,16 @@ import { TAU, hyp, mulberry } from '../lib/math.js';
 
 export const GEN_R = 32; // a force field generator's body (collision and cover)
 export const BUBBLE_R = 44; // the shield bubble around a generator that shield generators protect
-export const WARD_R = 16; // a shield generator's body
+export const WARD_R = 22; // a shield generator's body (a trident head)
 export const WARD_DIST = [100, 128]; // from a shield generator's centre to its generator's centre
 export const WARD_SPREAD = 0.9; // radians: how far each shield generator strays from even spacing around its generator
 export const GAP = 60; // clear space between two generator groups: room to fly between them (the rocket is 28 wide)
 export const SIBLING_GAP = 44; // clear space between shield generators of the same generator
 export const FIELD_GAP = 44; // clear space between the force field and any generator
 export const BEAM_GAP = 10; // a generator's beam to the field never runs through another generator (looks only)
-const TRIES = 200;
+const TRIES = 300;
 const ATTEMPTS = 10;
+const SEEDS = 4;
 
 /** Shield generators around one generator, unevenly spaced in angle and distance: [{ off, dist }]. */
 export function wardPattern(n, rr) {
@@ -45,8 +46,9 @@ export function layoutGenerators({ fieldR, reach, spread, gens, seed = 1 }) {
   // the biggest groups first: they are the hardest to fit
   const order = gens.map((_, i) => i).sort((a, b) => gens[b].wards.length - gens[a].wards.length || a - b);
   let res = null;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const outer = Math.max(fieldR + GEN_R + FIELD_GAP + 40, reach - 60) + attempt * 60;
+  for (let attempt = 0; attempt < ATTEMPTS * SEEDS; attempt++) {
+    // a few fresh tries at each size before moving outward
+    const outer = Math.max(fieldR + GEN_R + FIELD_GAP + 40, reach - 60) + Math.floor(attempt / SEEDS) * 60;
     res = tryLayout(fieldR, outer, spread, gens, order, mulberry(seed + attempt * 7919));
     if (res.ok) break;
   }

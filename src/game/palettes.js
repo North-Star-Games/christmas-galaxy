@@ -167,3 +167,19 @@ export const crystal = (h) => ({
   txt: `hsl(${h},100%,82%)`,
 });
 export const crystalFor = (L, i) => crystal(CRYS_HUES[(L * 3 + i * 5) % CRYS_HUES.length]);
+
+// shield generator (trident) colours: anodised metal and glowing circuit traces; each bauble of a level gets its own
+export const TRIDENT_HUES = [195, 28, 285, 150, 345, 55, 230, 105];
+export const trident = (h) => ({
+  hue: h,
+  lt: `hsl(${h},45%,84%)`,
+  md: `hsl(${h},32%,50%)`,
+  dk: `hsl(${h},40%,17%)`,
+  edge: `hsl(${h},45%,8%)`,
+  circ: `hsl(${h},100%,70%)`,
+  glow: hslRgb(h, 100, 60),
+  beam: hslRgb(h, 100, 60).join(','),
+  core: hslRgb(h, 100, 88).join(','),
+  txt: `hsl(${h},100%,78%)`,
+});
+export const tridentFor = (L, i) => trident(TRIDENT_HUES[(L * 5 + i * 3) % TRIDENT_HUES.length]);
