@@ -27,6 +27,8 @@ import {
   MAX_SHIELD,
   HIT_INVINCIBILITY,
   GENERATOR_SCORE,
+  WARD_SCORE,
+  WARDS_PER_GENERATOR,
   baubleCount,
   addsBauble,
   isRowEnd,
@@ -39,6 +41,8 @@ import {
   generatorCount,
   generatorHp,
   generatorSpread,
+  guardedCount,
+  wardHp,
   enemyCap,
   enemySkill,
   dartSpeed,
@@ -49,6 +53,7 @@ import {
   spawnableEnemies,
 } from './game/rules.js';
 import { createStore } from './game/storage.js';
+import { GEN_R, BUBBLE_R, WARD_R, layoutGenerators, wardPattern } from './game/layout.js';
 import { initAudio, SFX, music, isMuted, setMuted, setThrust } from './audio.js';
 import { registerServiceWorker } from './pwa.js';
 
@@ -720,7 +725,9 @@ function makeStation(x, y, i, L, rr) {
     dir = rr() < 0.5 ? 1 : -1;
   for (let k = 0; k < ng; k++)
     gens.push({
-      ang: off + (k / ng) * TAU + ((rr() - 0.5) * angVar * (TAU / ng)) / 1.6,
+      want: off + (k / ng) * TAU + ((rr() - 0.5) * angVar * (TAU / ng)) / 1.6,
+      ang0: 0,
+      ang: 0,
       frac: rr() * distVar,
       orbitR: 0,
       x: 0,
@@ -728,15 +735,37 @@ function makeStation(x, y, i, L, rr) {
       hp,
       max: hp,
       hitT: 0,
+      bubT: 0,
       ft: 2 + rr() * 3,
       spin: rr() * TAU,
       dir,
+      wards: [],
     });
+  // from the second tree row up, some generators hide behind a bubble powered by three small shield generators
+  const guarded = gens
+    .map((gn) => [rr(), gn])
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, guardedCount(L, i))
+    .map((q) => q[1]);
+  const wards = [],
+    whp = wardHp(L);
+  for (const gn of guarded) {
+    gn.rot = rr() * TAU;
+    gn.pattern = wardPattern(WARDS_PER_GENERATOR, rr);
+    for (let k = 0; k < WARDS_PER_GENERATOR; k++) {
+      const w = { host: gn, ang0: 0, ang: 0, orbitR: 0, x: 0, y: 0, hp: whp, max: whp, hitT: 0, spin: rr() * TAU };
+      gn.wards.push(w);
+      wards.push(w);
+    }
+  }
   const look = baubleLook(L, i),
     hue = look.hue,
     crys = crystalFor(L, i);
   for (const gn of gens) gn.c = crys;
   return fitStation({
+    seed: (rr() * 2 ** 31) | 0,
+    rot: 0,
+    wards,
     distVar,
     crys,
     x,
@@ -772,12 +801,43 @@ function fitStation(s) {
     lo = 520;
     hi = 900;
   }
-  const room = Math.max(40, lo - 60 - (s.fieldR + 70)); // generators stay reachable and on screen with the rocket next to them
-  const k = Math.min(1, room / s.distVar); // squeeze the spread to fit, keeping the generators' relative distances
-  for (const gn of s.gens) gn.orbitR = s.fieldR + 70 + gn.frac * k;
-  s.arena = Math.max(hi, s.fieldR + 300, Math.max(...s.gens.map((q) => q.orbitR)) + 120);
+  // generators (and their shield generators) stay reachable and on screen with the rocket next to them, never touch
+  // each other or the field, and leave room to fly between them; see src/game/layout.js
+  const lay = layoutGenerators({
+    fieldR: s.fieldR,
+    reach: lo,
+    spread: s.distVar,
+    seed: s.seed,
+    gens: s.gens.map((gn) => ({ ang: gn.want, frac: gn.frac, rot: gn.rot, wards: gn.pattern || [] })),
+  });
+  s.layout = { ok: lay.ok, outer: lay.outer, reach: lo };
+  s.gens.forEach((gn, i) => {
+    const q = lay.gens[i];
+    gn.ang0 = q.ang;
+    gn.orbitR = q.orbitR;
+    gn.wards.forEach((w, k) => {
+      w.ang0 = q.wards[k].ang;
+      w.orbitR = q.wards[k].orbitR;
+    });
+  });
+  placeGens(s);
+  const far = Math.max(...s.gens.map((q) => q.orbitR), ...s.wards.map((q) => q.orbitR));
+  s.arena = Math.max(hi, s.fieldR + 300, far + 120);
   return s;
 }
+// generators and shield generators turn around their bauble together, like one wheel
+function placeGens(s) {
+  for (const q of s.gens.concat(s.wards)) {
+    q.ang = q.ang0 + s.rot;
+    q.x = s.x + Math.cos(q.ang) * q.orbitR;
+    q.y = s.y + Math.sin(q.ang) * q.orbitR;
+  }
+}
+/** A generator is protected while any of its shield generators stands. */
+const guardedGen = (gn) => gn.wards.some((w) => w.hp > 0);
+/** Collision and cover radius of a standing generator. */
+const genR = (gn) => (guardedGen(gn) ? BUBBLE_R : GEN_R);
+const liveWards = (s) => s.wards.filter((w) => w.hp > 0 && w.host.hp > 0);
 const ST = () => stations[G.si];
 
 function startLevel(L, shield = P.maxShield) {
@@ -1274,7 +1334,8 @@ function spawnPowerup(s) {
     const d = rand(near, far),
       x = s.x + ux * d,
       y = s.y + uy * d;
-    if (s.gens.some((gn) => gn.hp > 0 && hyp(gn.x - x, gn.y - y) < 90)) continue;
+    if (s.gens.some((gn) => gn.hp > 0 && hyp(gn.x - x, gn.y - y) < genR(gn) + 58)) continue;
+    if (liveWards(s).some((w) => hyp(w.x - x, w.y - y) < WARD_R + 58)) continue;
     best = { x, y };
   }
   if (!best) best = { x: s.x - s.fieldR - 120, y: s.y };
@@ -1312,15 +1373,23 @@ function laserTick(dt) {
       t = tf;
       hit = { k: 'field' };
     }
-    if (G.phase === 'fight')
+    if (G.phase === 'fight') {
       for (const gn of s.gens)
         if (gn.hp > 0) {
-          const tg = rayCircle(ox, oy, dx, dy, gn.x, gn.y, GEN_R);
+          const tg = rayCircle(ox, oy, dx, dy, gn.x, gn.y, genR(gn));
           if (tg < t) {
             t = tg;
-            hit = { k: 'gen', o: gn };
+            hit = { k: guardedGen(gn) ? 'bubble' : 'gen', o: gn };
           }
         }
+      for (const w of liveWards(s)) {
+        const tw = rayCircle(ox, oy, dx, dy, w.x, w.y, WARD_R);
+        if (tw < t) {
+          t = tw;
+          hit = { k: 'ward', o: w };
+        }
+      }
+    }
   }
   for (const e of enemies)
     if (e.hp > 0 && e.dieT === undefined) {
@@ -1341,24 +1410,31 @@ function laserTick(dt) {
     hit.o.hp -= dmg;
     hit.o.hit = 0.05;
   }
-  if (hit && hit.k === 'gen') {
-    const gn = hit.o;
-    gn.hp -= dmg;
-    gn.hitT = 0.06;
+  if (hit && (hit.k === 'gen' || hit.k === 'ward')) {
+    const o = hit.o;
+    o.hp -= dmg;
+    o.hitT = 0.06;
     P.lScore = (P.lScore || 0) + dmg * 10;
     if (P.lScore >= 10) {
       G.score += 10;
       P.lScore -= 10;
     }
-    if (gn.hp <= 0) killGen(s, gn);
+    if (o.hp <= 0) (hit.k === 'gen' ? killGen : killWard)(s, o);
   }
+  if (hit && hit.k === 'bubble') hit.o.bubT = 0.15;
   if (hit && hit.k === 'field' && !s.freed) s.fieldHit = Math.max(s.fieldHit, 0.15);
   if (hit && Math.random() < dt * 40)
     sparks(
       P.lx1,
       P.ly1,
       2,
-      hit.k === 'gen' ? hit.o.c.glow : hit.k === 'field' ? COL.cyan : WEAPONS.laser.col,
+      hit.k === 'gen' || hit.k === 'bubble'
+        ? hit.o.c.glow
+        : hit.k === 'ward'
+          ? hit.o.host.c.glow
+          : hit.k === 'field'
+            ? COL.cyan
+            : WEAPONS.laser.col,
       220,
       8,
       0.25,
@@ -1387,7 +1463,10 @@ function homeMissile(b, dt) {
     };
     for (const e of enemies) if (e.hp > 0 && e.dieT === undefined) consider(e);
     const s = ST();
-    if (!b.tgt && s && G.phase === 'fight') for (const gn of s.gens) if (gn.hp > 0) consider(gn);
+    if (!b.tgt && s && G.phase === 'fight') {
+      for (const gn of s.gens) if (gn.hp > 0 && !guardedGen(gn)) consider(gn);
+      for (const w of liveWards(s)) consider(w);
+    }
   }
   const sp = Math.min(900, hyp(b.vx, b.vy) + 600 * dt);
   let a = Math.atan2(b.vy, b.vx);
@@ -1437,11 +1516,11 @@ function aimAt(sx, sy, svx, svy, bs, noErr) {
 function obstacles() {
   const s = ST();
   if (!s || G.phase === 'transit' || G.phase === 'exit' || G.phase === 'done') return [];
-  const o = [[s.x, s.y, s.freed ? s.ballR : s.fieldR]];
-  for (const gn of s.gens) if (gn.hp > 0) o.push([gn.x, gn.y, GEN_R]);
+  const o = [[s.x, s.y, s.freed ? s.ballR : s.fieldR, false]];
+  for (const gn of s.gens) if (gn.hp > 0) o.push([gn.x, gn.y, genR(gn), true]);
+  for (const w of liveWards(s)) o.push([w.x, w.y, WARD_R, true]);
   return o;
 }
-const GEN_R = 32;
 const blocked = (x1, y1, x2, y2) => obstacles().some((o) => segHit(x1, y1, x2, y2, o[0], o[1], o[2] + 4));
 const onScreen = (x, y, m = 30) => {
   const sx = (x - cam.x) * Z + W / 2,
@@ -1676,16 +1755,19 @@ function collidePlayer(dt) {
       P.x = s.x + (dx / d) * A;
       P.y = s.y + (dy / d) * A;
     }
-    for (const gn of s.gens) {
-      if (gn.hp <= 0) continue;
+    const bodies = s.gens
+      .filter((gn) => gn.hp > 0)
+      .map((gn) => [gn, genR(gn) - 2])
+      .concat(liveWards(s).map((w) => [w, WARD_R]));
+    for (const [gn, br] of bodies) {
       dx = P.x - gn.x;
       dy = P.y - gn.y;
       d = hyp(dx, dy) || 1;
-      if (d < 30 + P.r) {
+      if (d < br + P.r) {
         const nx = dx / d,
           ny = dy / d;
-        P.x = gn.x + nx * (30 + P.r);
-        P.y = gn.y + ny * (30 + P.r);
+        P.x = gn.x + nx * (br + P.r);
+        P.y = gn.y + ny * (br + P.r);
         const vn = P.vx * nx + P.vy * ny;
         if (vn < 0) {
           P.vx -= 1.6 * vn * nx;
@@ -1699,14 +1781,18 @@ function collidePlayer(dt) {
 function updateStation(s, dt) {
   s.fieldHit = Math.max(0, s.fieldHit - dt);
   s.bob += dt;
+  s.rot += dt * 0.07 * (s.gens[0]?.dir || 1);
   for (const gn of s.gens) {
-    gn.ang += dt * 0.07 * gn.dir;
     gn.spin += dt * 1.6;
     gn.hitT = Math.max(0, gn.hitT - dt);
-    gn.x = s.x + Math.cos(gn.ang) * gn.orbitR;
-    gn.y = s.y + Math.sin(gn.ang) * gn.orbitR;
+    gn.bubT = Math.max(0, gn.bubT - dt);
     // generators only power the field; they never shoot
   }
+  for (const w of s.wards) {
+    w.spin += dt * 2.2;
+    w.hitT = Math.max(0, w.hitT - dt);
+  }
+  placeGens(s);
   if (G.phase !== 'fight' || P.dead || s !== ST()) return;
   // one weapon power-up per bauble, appearing at a random moment and a random reachable spot
   if (!s.puDone) {
@@ -1884,12 +1970,12 @@ function updateEnemies(dt) {
           break;
         }
     if (s && G.phase !== 'transit')
-      for (const gn of s.gens) {
-        if (gn.hp <= 0) continue;
+      for (const gn of [...s.gens, ...s.wards]) {
+        if (gn.hp <= 0 || (gn.host && gn.host.hp <= 0)) continue;
         const gx = e.x - gn.x,
           gy = e.y - gn.y,
           gd = hyp(gx, gy) || 1,
-          gl = GEN_R + e.r + 8;
+          gl = (gn.host ? WARD_R : genR(gn)) + e.r + 8;
         if (gd < gl) {
           e.x = gn.x + (gx / gd) * gl;
           e.y = gn.y + (gy / gd) * gl;
@@ -1980,8 +2066,28 @@ function updateBullets(dt) {
         sparks(b.x, b.y, 3, COL.gold, 100, 7, 0.3);
       }
       if (!dead && G.phase === 'fight')
+        for (const w of s.wards) {
+          if (w.hp > 0 && w.host.hp > 0 && hyp(b.x - w.x, b.y - w.y) < WARD_R + 2) {
+            dead = true;
+            w.hp -= b.dmg;
+            w.hitT = 0.12;
+            sparks(b.x, b.y, 4, w.host.c.glow, 140, 7, 0.3);
+            SFX.hit();
+            G.score += 10;
+            if (w.hp <= 0) killWard(s, w);
+            break;
+          }
+        }
+      if (!dead && G.phase === 'fight')
         for (const gn of s.gens) {
-          if (gn.hp > 0 && hyp(b.x - gn.x, b.y - gn.y) < 32) {
+          if (gn.hp > 0 && guardedGen(gn) && hyp(b.x - gn.x, b.y - gn.y) < BUBBLE_R) {
+            // the shield bubble takes the shot: knock out its shield generators first
+            dead = true;
+            gn.bubT = 0.25;
+            sparks(b.x, b.y, 4, gn.c.glow, 120, 7, 0.3);
+            break;
+          }
+          if (gn.hp > 0 && hyp(b.x - gn.x, b.y - gn.y) < GEN_R) {
             dead = true;
             gn.hp -= b.dmg;
             gn.hitT = 0.12;
@@ -2026,8 +2132,8 @@ function updateBullets(dt) {
       for (const o of obstacles())
         if (hyp(b.x - o[0], b.y - o[1]) < o[2] + b.r * 0.5) {
           dead = true;
-          sparks(b.x, b.y, 4, o[2] === GEN_R ? ST().crys.glow : COL.cyan, 110, 8, 0.3);
-          if (o[2] !== GEN_R && !ST().freed) ST().fieldHit = Math.max(ST().fieldHit, 0.2);
+          sparks(b.x, b.y, 4, o[3] ? ST().crys.glow : COL.cyan, 110, 8, 0.3);
+          if (!o[3] && !ST().freed) ST().fieldHit = Math.max(ST().fieldHit, 0.2);
           break;
         }
     if (dead) {
@@ -2036,7 +2142,24 @@ function updateBullets(dt) {
     }
   }
 }
+function killWard(s, w) {
+  w.hp = 0;
+  explode(w.x, w.y, 30, w.host.c.glow);
+  sparks(w.x, w.y, 14, COL.white, 220, 8, 0.5);
+  SFX.boom();
+  shake = Math.max(shake, 8);
+  G.score += WARD_SCORE;
+  popText(w.x, w.y - 22, '+' + WARD_SCORE, w.host.c.txt);
+  const gn = w.host;
+  if (!guardedGen(gn)) {
+    ring(gn.x, gn.y, BUBBLE_R, BUBBLE_R * 2.4, `rgba(${gn.c.core},1)`, 0.6, 5);
+    sparks(gn.x, gn.y, 24, gn.c.glow, 260, 9, 0.5);
+    SFX.field();
+    setBanner('Shield down!', 'That generator can be destroyed now', 1.6);
+  }
+}
 function killGen(s, gn) {
+  for (const w of gn.wards) w.hp = 0;
   explode(gn.x, gn.y, 60, gn.c.glow);
   confetti(gn.x, gn.y, 40, 320);
   SFX.big();
@@ -2618,9 +2741,127 @@ function drawStation(s) {
       g.stroke();
       dg(glow(gn.c.glow), gn.x + ux * len, gn.y + uy * len, 18);
     }
+    // shield generators feed the bubble around their generator with thin pulsing links
+    for (const w of liveWards(s)) {
+      const gn = w.host,
+        dx = gn.x - w.x,
+        dy = gn.y - w.y,
+        d = hyp(dx, dy),
+        ux = dx / d,
+        uy = dy / d,
+        x0 = w.x + ux * (WARD_R + 4),
+        y0 = w.y + uy * (WARD_R + 4),
+        len = d - WARD_R - 4 - BUBBLE_R;
+      g.strokeStyle = `rgba(${gn.c.beam},.22)`;
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x0 + ux * len, y0 + uy * len);
+      g.stroke();
+      g.setLineDash([6, 9]);
+      g.lineDashOffset = -t * 60;
+      g.strokeStyle = `rgba(${gn.c.core},.85)`;
+      g.lineWidth = 2;
+      g.stroke();
+      g.setLineDash([]);
+      dg(glow(gn.c.glow), x0 + ux * len, y0 + uy * len, 12);
+    }
     g.globalCompositeOperation = 'source-over';
   }
   for (const gn of s.gens) if (gn.hp > 0) drawGen(gn);
+  for (const w of liveWards(s)) drawWard(w);
+}
+// the bubble a generator hides behind while any of its shield generators stands
+function drawBubble(gn) {
+  const t = G.t,
+    C = gn.c,
+    hit = gn.bubT,
+    r = BUBBLE_R * (1 + 0.03 * Math.sin(t * 4 + gn.spin));
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(0, 0, r * 0.4, 0, 0, r);
+  gr.addColorStop(0, `rgba(${C.beam},0)`);
+  gr.addColorStop(0.75, `rgba(${C.beam},${0.07 + hit})`);
+  gr.addColorStop(1, `rgba(${C.core},${0.3 + hit * 2})`);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(0, 0, r, 0, TAU);
+  g.fill();
+  g.save();
+  g.clip();
+  g.globalAlpha = Math.min(1, 0.28 + hit * 2);
+  g.rotate(-t * 0.3);
+  g.drawImage(HEX, 0, 0, 150, 150, -r * 1.1, -r * 1.1, r * 2.2, r * 2.2); // a corner of the pattern: bigger cells
+  g.restore();
+  g.strokeStyle = `rgba(${C.core},${0.55 + hit * 2})`;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(0, 0, r, 0, TAU);
+  g.stroke();
+  g.strokeStyle = `rgba(${C.beam},.5)`;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(0, 0, r + 3, -t * 1.4, -t * 1.4 + PI * 0.5);
+  g.stroke();
+  g.restore();
+}
+// a shield generator: a small spinning silver snowflake with a glowing core in its generator's colour
+function drawWard(w) {
+  const t = G.t,
+    C = w.host.c,
+    flash = w.hitT > 0;
+  g.save();
+  g.translate(w.x, w.y);
+  g.globalCompositeOperation = 'lighter';
+  dg(glow(C.glow), 0, 0, 30 + 4 * Math.sin(t * 5 + w.spin));
+  g.globalCompositeOperation = 'source-over';
+  g.save();
+  g.rotate(w.spin);
+  g.lineCap = 'round';
+  for (const [col, lw] of [
+    ['rgba(20,20,60,.55)', 6.5],
+    [flash ? '#fff' : '#dfe9ff', 3.2],
+  ]) {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU,
+        ca = Math.cos(a),
+        sa = Math.sin(a);
+      g.moveTo(ca * 5, sa * 5);
+      g.lineTo(ca * 19, sa * 19);
+      // a little fork on every arm
+      const bx = ca * 13,
+        by = sa * 13;
+      g.moveTo(bx, by);
+      g.lineTo(bx + Math.cos(a + 0.7) * 6, by + Math.sin(a + 0.7) * 6);
+      g.moveTo(bx, by);
+      g.lineTo(bx + Math.cos(a - 0.7) * 6, by + Math.sin(a - 0.7) * 6);
+    }
+    g.stroke();
+  }
+  g.restore();
+  const gr = g.createRadialGradient(-2, -2, 1, 0, 0, 8);
+  gr.addColorStop(0, '#fff');
+  gr.addColorStop(0.5, flash ? '#fff' : C.lt);
+  gr.addColorStop(1, C.md);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(0, 0, 7.5, 0, TAU);
+  g.fill();
+  // hp arc
+  g.strokeStyle = 'rgba(0,0,0,.35)';
+  g.lineWidth = 3.5;
+  g.beginPath();
+  g.arc(0, 0, 25, 0, TAU);
+  g.stroke();
+  g.strokeStyle = `hsl(${(120 * w.hp) / w.max},90%,60%)`;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.arc(0, 0, 25, -PI / 2, -PI / 2 + (TAU * w.hp) / w.max);
+  g.stroke();
+  g.restore();
 }
 function drawGen(gn) {
   const t = G.t,
@@ -2673,6 +2914,7 @@ function drawGen(gn) {
   g.globalCompositeOperation = 'source-over';
   g.rotate(-Math.sin(gn.spin * 0.6) * 0.15);
   ringF(true);
+  if (guardedGen(gn)) drawBubble(gn);
   // hp arc
   g.strokeStyle = 'rgba(0,0,0,.35)';
   g.lineWidth = 5;
@@ -3229,10 +3471,21 @@ function drawHUD() {
       g.lineTo(x - 6 * u, y);
       g.closePath();
       g.fill();
+      // a dot under it for each shield generator still protecting it
+      const ws = s.gens[i].wards.filter((w) => w.hp > 0);
+      g.fillStyle = s.crys.txt;
+      ws.forEach((_, k) => {
+        g.beginPath();
+        g.arc(x + (k - (ws.length - 1) / 2) * 5.5 * u, y + 13 * u, 2 * u, 0, TAU);
+        g.fill();
+      });
     }
   }
-  // offscreen arrows
-  if (s && G.phase === 'fight') for (const gn of s.gens) if (gn.hp > 0) arrowTo(gn.x, gn.y, gn.c.txt);
+  // offscreen arrows: everything that can be destroyed now
+  if (s && G.phase === 'fight') {
+    for (const gn of s.gens) if (gn.hp > 0 && !guardedGen(gn)) arrowTo(gn.x, gn.y, gn.c.txt);
+    for (const w of liveWards(s)) arrowTo(w.x, w.y, '#e8f0ff');
+  }
   if (G.phase === 'exit') arrowTo(exitGate.x, exitGate.y, '#ffcf4a');
   for (const p of pickups) if (p.k === 'weapon') arrowTo(p.x, p.y, WEAPONS[p.w].css);
   // banner
@@ -3907,6 +4160,8 @@ window.__bauble = {
   startLevel,
   cam,
   killGen,
+  killWard,
+  shootPlayer,
   get pickups() {
     return pickups;
   },

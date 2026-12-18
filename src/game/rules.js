@@ -54,6 +54,18 @@ export const generatorCount = (L, i) => 3 + Math.min(4, Math.floor((L - 1) / 2) 
 
 export const generatorHp = (L) => 9 + L * 2;
 
+/**
+ * Generators around bauble i of level L that shield generators protect: none on the bottom tree row, one on the
+ * second row, and one more on each row above it (5 on the topper), never more than the bauble has.
+ */
+export const guardedCount = (L, i) => Math.min(generatorCount(L, i), rowOf(L));
+
+/** Shield generators around each protected generator; it can only be hurt once all of them are down. */
+export const WARDS_PER_GENERATOR = 3;
+
+export const wardHp = (L) => Math.ceil(generatorHp(L) * 0.4);
+export const WARD_SCORE = 200;
+
 /** Spread of generator distance beyond the field (world units) and of their angles (fraction of even spacing). */
 export const generatorSpread = (L) => ({
   distVar: Math.min(560, 90 + L * 40),

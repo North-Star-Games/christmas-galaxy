@@ -43,9 +43,33 @@ and its tests together, and update this page.
   bombers from level 3.
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
-- **Cover:** the baubles, their force fields and the generators block enemy shots and charging darts (darts crash).
+- **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).
   The player can hide; enemies flank to regain a line of fire and only shoot with a clear line.
 - Generators never shoot.
+
+## Shield generators
+
+- From the second tree row up, some force field generators hide inside a shield bubble powered by **3 shield
+  generators**: small spinning silver snowflakes with a core in the generator's colour, linked to the bubble by thin
+  pulsing beams. The bubble stops every shot (bullets, laser, missiles) until all three are destroyed; then the
+  generator can be destroyed as usual.
+- Protected generators per bauble: none on the bottom row (levels 1-8), 1 on levels 9-15, 2 on 16-21, 3 on 22-26, 4 on
+  27-29 and 5 on the topper (level 30), the same for every bauble of a level.
+- The three shield generators of a generator sit unevenly around it, in angle and distance. They are weaker than a
+  generator (40% of its strength), worth 200 points, and are solid cover like the generators.
+- In the HUD, dots under a generator's diamond count its shield generators still standing; the off-screen arrows point
+  only at what can be destroyed now (shield generators and unprotected generators).
+
+## Generator layout
+
+- Generators and shield generators never touch each other, the force field or the bauble: every one keeps at least 44
+  units from the field and 60 units from any other generator group, so the rocket (28 wide) can fly between them. A
+  shield generator keeps at least 40 units from its own generator's bubble and 44 from its siblings.
+- A generator's beam to the field never runs through another generator or shield generator.
+- They all orbit the bauble together, like one wheel, so the layout never overlaps as they turn.
+- They stay within the rocket's reach (see the camera rule below). Only if a screen is too small to fit them does the
+  layout move outward, rather than overlap.
+- The layout is in `src/game/layout.js` and is unit tested for every level and bauble on a range of screen sizes.
 - No score "bits" float to the player after kills.
 
 ## Levels and look

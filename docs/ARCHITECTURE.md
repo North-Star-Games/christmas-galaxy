@@ -5,17 +5,18 @@ framework and no runtime dependency.
 
 ## Modules
 
-| Module                 | Responsibility                                                              | DOM?  | Tested by  |
-| ---------------------- | --------------------------------------------------------------------------- | ----- | ---------- |
-| `src/lib/math.js`      | math helpers, seeded PRNG (`mulberry`), ray, segment and intercept geometry | no    | unit       |
-| `src/lib/noise.js`     | seeded Perlin noise and fBm for procedural textures                         | no    | unit       |
-| `src/lib/sky.js`       | the sky gradient and glows, in floating point with one pass of random grain | no    | unit       |
-| `src/game/rules.js`    | every rule and difficulty curve as a pure function of the level             | no    | unit       |
-| `src/game/palettes.js` | sky palettes, bauble looks, generator crystal colours                       | no    | unit       |
-| `src/game/storage.js`  | the saved game in `localStorage`, safe when storage is blocked              | no    | unit       |
-| `src/audio.js`         | Web Audio synthesis: sound effects (`SFX`), music, engine hum, mute         | audio | end-to-end |
-| `src/pwa.js`, `sw.js`  | service worker registration and the offline cache                           | yes   | end-to-end |
-| `src/main.js`          | the engine: game state, input, entities, AI, camera, rendering, menus       | yes   | end-to-end |
+| Module                 | Responsibility                                                               | DOM?  | Tested by  |
+| ---------------------- | ---------------------------------------------------------------------------- | ----- | ---------- |
+| `src/lib/math.js`      | math helpers, seeded PRNG (`mulberry`), ray, segment and intercept geometry  | no    | unit       |
+| `src/lib/noise.js`     | seeded Perlin noise and fBm for procedural textures                          | no    | unit       |
+| `src/lib/sky.js`       | the sky gradient and glows, in floating point with one pass of random grain  | no    | unit       |
+| `src/game/rules.js`    | every rule and difficulty curve as a pure function of the level              | no    | unit       |
+| `src/game/layout.js`   | where generators and shield generators sit around a bauble, without overlaps | no    | unit       |
+| `src/game/palettes.js` | sky palettes, bauble looks, generator crystal colours                        | no    | unit       |
+| `src/game/storage.js`  | the saved game in `localStorage`, safe when storage is blocked               | no    | unit       |
+| `src/audio.js`         | Web Audio synthesis: sound effects (`SFX`), music, engine hum, mute          | audio | end-to-end |
+| `src/pwa.js`, `sw.js`  | service worker registration and the offline cache                            | yes   | end-to-end |
+| `src/main.js`          | the engine: game state, input, entities, AI, camera, rendering, menus        | yes   | end-to-end |
 
 The rule of thumb: anything that is a number or a decision about the game (how many baubles, enemies, generators, how
 fast, when a nova is earned) belongs in `rules.js` with a unit test, and `main.js` calls it. Anything that draws,
@@ -28,7 +29,7 @@ listens to input or keeps per-frame state stays in `main.js`.
 1. **screen**: canvas sizing (`W`, `H`, device pixel ratio, world-to-screen scale `BASE`).
 2. **sprites**: cached offscreen canvases: glows, baubles, the force field hex pattern, planets, nebulae, black holes.
 3. **state**: the global game state `G`, the player rocket `P`, and the entity lists (`stations` are the baubles with
-   their generators, `enemies`, `eb` enemy bullets, `pb` player bullets, `parts` particles, `pickups`).
+   their generators and shield generators (`wards`), `enemies`, `eb` enemy bullets, `pb` player bullets, `parts` particles, `pickups`).
 4. **input**: pointer (touch twin-stick and mouse), keyboard; the gamepad is polled each frame.
 5. **UI**: the menu, pause, game over and level cleared overlays (HTML in `index.html`).
 6. **spawning / update**: enemies, weapons and power-ups, bullets, collisions, cover and line of sight, generators,
@@ -50,7 +51,8 @@ after the last bauble → `done` → the tree screen.
 
 Levels are procedural but deterministic: `buildLevel(L)` seeds `mulberry(L * 977 + 13)`, so a level always has the
 same baubles, sizes and generator layout. The camera keeps a constant zoom and the flight area is fitted to the screen
-(`fitStation`), so generator positions depend on the screen size as well.
+(`fitStation`, which calls `layoutGenerators` in `src/game/layout.js`), so generator positions depend on the screen size
+as well.
 
 ### Debug hook
 
