@@ -87,8 +87,15 @@ export const generatorSpread = (L) => ({
 });
 
 // ---------- enemies ----------
-/** Enemies alive at once: 1 on levels 1-4, +1 every four levels, the same for every bauble of a level. */
-export const enemyCap = (L) => 1 + Math.floor((L - 1) / 4);
+/**
+ * The number of enemies and the spawn speed grow with the level only up to level 13, like hit points: levels 14-30
+ * spawn enemies exactly like level 13.
+ */
+export const SPAWN_LEVEL_CAP = 13;
+const spawnLevel = (L) => Math.min(L, SPAWN_LEVEL_CAP);
+
+/** Enemies alive at once: 1 on levels 1-4, +1 every four levels, 4 from level 13; the same for every bauble of a level. */
+export const enemyCap = (L) => 1 + Math.floor((spawnLevel(L) - 1) / 4);
 
 /** Enemy sharpness, 0 on level 1 to 1 from level 9: prediction and aim accuracy. */
 export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
@@ -100,23 +107,43 @@ export const droneSpeed = (L) => 175 + Math.min(30, (L - 1) * 4);
 export const DART_CHARGE_MAX = 810;
 export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
 
-/** Spawn difficulty: rises with the level, the bauble index and the generators already destroyed. */
-export const spawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
-
-/** Slowest and fastest spawn interval (seconds): the start of level 1 and the last generator of level 30. */
-export const SPAWN_INTERVAL_START = 3.9;
-export const SPAWN_INTERVAL_FLOOR = 1.1;
-const lastBauble = baubleCount(TREE_SLOTS) - 1;
-/** Highest difficulty in the game: level 30's last bauble with only its last generator left. */
-export const MAX_SPAWN_DIFFICULTY = spawnDifficulty(TREE_SLOTS, lastBauble, generatorCount(TREE_SLOTS, lastBauble) - 1);
+const rawSpawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
+/** The difficulty of level L's hardest moment: its last bauble with only its last generator left. */
+const hardestSpawnDifficulty = (L) => {
+  const b = baubleCount(L) - 1;
+  return rawSpawnDifficulty(L, b, generatorCount(L, b) - 1);
+};
 
 /**
- * Seconds until the next spawn attempt (before the random +-20%). Falls linearly with the
- * difficulty, from 3.9 at the start of level 1 to the 1.1 floor, which only level 30 reaches.
+ * Spawn difficulty: rises with the level, the bauble index and the generators already destroyed. From level 14 on it
+ * is level 13's: the level counts as 13 and the bauble index and generators down stop at level 13's last ones.
  */
+export const spawnDifficulty = (L, baubleIndex, generatorsDown) => {
+  if (L <= SPAWN_LEVEL_CAP) return rawSpawnDifficulty(L, baubleIndex, generatorsDown);
+  const lastBauble = baubleCount(SPAWN_LEVEL_CAP) - 1;
+  return rawSpawnDifficulty(
+    SPAWN_LEVEL_CAP,
+    Math.min(baubleIndex, lastBauble),
+    Math.min(generatorsDown, generatorCount(SPAWN_LEVEL_CAP, lastBauble) - 1),
+  );
+};
+
+/** Highest difficulty in the game: level 13's last bauble with only its last generator left (15.5). */
+export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
+
+/**
+ * Spawn interval ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
+ * 37.7, where level 30's hardest moment used to be. Kept as it was so levels 1-13 did not change; since the cap the
+ * game never gets past 15.5, so the fastest interval is about 2.79 s and the 1.1 s end of the ramp is never reached.
+ */
+export const SPAWN_INTERVAL_START = 3.9;
+export const SPAWN_INTERVAL_FLOOR = 1.1;
+export const SPAWN_RAMP_DIFFICULTY = hardestSpawnDifficulty(TREE_SLOTS);
+
+/** Seconds until the next spawn attempt (before the random +-20%): 3.9 at the start of level 1, 2.79 at the fastest. */
 export const spawnInterval = (diff) =>
   clamp(
-    SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (MAX_SPAWN_DIFFICULTY - 1),
+    SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (SPAWN_RAMP_DIFFICULTY - 1),
     SPAWN_INTERVAL_FLOOR,
     SPAWN_INTERVAL_START,
   );

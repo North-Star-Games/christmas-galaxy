@@ -121,8 +121,13 @@ describe('hit points', () => {
 });
 
 describe('enemies', () => {
-  it('caps enemies alive at 1 on levels 1-4, then +1 every four levels', () => {
-    expect([1, 4, 5, 8, 9, 10, 12, 13, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 8, 8]);
+  it('caps enemies alive at 1 on levels 1-4, then +1 every four levels up to 4 on level 13', () => {
+    expect([1, 4, 5, 8, 9, 10, 12, 13, 14, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4]);
+    for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) expect(R.enemyCap(L)).toBe(4);
+  });
+
+  it('keeps every bomber limit within the enemy cap', () => {
+    for (const L of levels) expect(R.maxBombers(L)).toBeLessThanOrEqual(R.enemyCap(L));
   });
 
   it('ramps skill from 0 on level 1 to 1 from level 9', () => {
@@ -151,23 +156,37 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('spawns faster as difficulty rises, from 3.9 to 1.1 seconds', () => {
+  it('spawns faster as difficulty rises, from 3.9 seconds on the same ramp as before', () => {
     expect(R.spawnInterval(1)).toBeCloseTo(3.9);
     expect(R.spawnInterval(0)).toBe(3.9);
     expect(R.spawnInterval(100)).toBe(1.1);
     expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
-    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(37.7);
+    expect(R.SPAWN_RAMP_DIFFICULTY).toBeCloseTo(37.7);
+    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(15.5);
     expect(R.spawnInterval(10)).toBeLessThan(R.spawnInterval(9));
   });
 
-  it('reaches the 1.1 second spawn floor only on level 30', () => {
+  it('stops spawning faster after level 13', () => {
+    expect(R.SPAWN_LEVEL_CAP).toBe(13);
     const hardest = (L) => {
       const b = R.baubleCount(L) - 1;
       return R.spawnInterval(R.spawnDifficulty(L, b, R.generatorCount(L, b) - 1));
     };
-    for (let L = 1; L < R.TREE_SLOTS; L++) expect(hardest(L)).toBeGreaterThan(1.1);
-    expect(hardest(R.TREE_SLOTS)).toBeCloseTo(1.1);
     expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(3.9);
+    for (let L = 2; L <= R.SPAWN_LEVEL_CAP; L++) expect(hardest(L)).toBeLessThan(hardest(L - 1));
+    expect(hardest(13)).toBeCloseTo(2.79, 2);
+    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(2.98, 2);
+    // every moment of levels 14-30 spawns like the same moment of level 13, and never faster than its hardest
+    for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) {
+      expect(R.spawnDifficulty(L, 0, 0)).toBe(R.spawnDifficulty(13, 0, 0));
+      expect(R.spawnDifficulty(L, 1, 3)).toBe(R.spawnDifficulty(13, 1, 3));
+      for (let b = 0; b < R.baubleCount(L); b++) {
+        for (let g = 0; g < R.generatorCount(L, b); g++) {
+          expect(R.spawnDifficulty(L, b, g)).toBeLessThanOrEqual(R.MAX_SPAWN_DIFFICULTY);
+        }
+      }
+      expect(hardest(L)).toBeCloseTo(hardest(13));
+    }
   });
 
   it('unlocks darts on level 2 and bombers on level 3', () => {
