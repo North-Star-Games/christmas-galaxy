@@ -35,8 +35,8 @@ and its tests together, and update this page.
   rocket wipes out the enemies and enemy shots it touches (the rest are destroyed when it ends) and gives the same 1.1 s
   of invincibility as a hit.
 - **Aim assist:** regular shots bend slightly toward the target nearest their line of fire (an enemy, a shield generator
-  or a generator that can be hurt), aiming where a moving enemy will be. A shot turns at most about 6° (0.1 rad), and
-  only toward a target it would miss by no more than 40 units beyond the target's edge, so far-off shots get no more
+  or a generator that can be hurt), aiming where a moving enemy will be. A shot turns at most about 8.6° (0.15 rad), and
+  only toward a target it would miss by no more than 60 units beyond the target's edge, so far-off shots get no more
   help than close ones. Power-up shots (laser, homing missiles, spread shot) get no assist.
 - **Weapon power-ups:** one per bauble, at a random time and place: laser (continuous scorching beam), homing missiles,
   spread shot. A hit while carrying one costs only the power-up, not a shield point (it still gives the 1.1 s of
@@ -46,16 +46,18 @@ and its tests together, and update this page.
 
 - **Enemies alive at once follow the tree row:** 1 on the first row (levels 1-8), 2 on the second (9-15), 3 on the
   third (16-21), 4 on the fourth (22-26), 5 on the fifth (27-29) and 6 on level 30, the same for every bauble of a
-  level. Enemies arrive one at a time, never several at once: each one warps in right inside the player's view, near
+  level. Enemies top up to the cap: one gap (below) after the cap stops being full, all the missing enemies arrive at
+  once (kept at least 220 units apart). Each one warps in right inside the player's view, near
   the edge of the screen (8% of the shorter side in, 50 to 90 pixels) and as far from the rocket as the screen allows,
   clear of the force field and generators. Enemies no longer spawn on a timer at the arena's edge.
-- **Escaping an enemy:** an enemy that stays out of view for a whole gap (below) leaves quietly, with no score, and a
-  replacement is due right away, or one gap after the last arrival if that is later. When a regular arrival and a
-  replacement are both due, only the earlier one happens and the next comes one gap after it.
+- **Escaping an enemy:** an enemy that stays out of view for half a gap (0.5 × the gap, `OUT_OF_VIEW_GAPS`) leaves quietly, with no score, and counts as
+  missing from then on, like a destroyed one: if the cap was full, the clock starts then and the top-up comes a gap
+  later.
 - **Only one bomber at a time**, anywhere in the game (they are the strongest enemy).
-- **Gap between enemies:** 3.9 s at the start of level 1 (±20%), shrinking steadily with the level, the bauble of the
-  level and the generators already destroyed, down to 2.98 s at the start of level 13 and 2.79 s on its last bauble
-  with one generator left. While the cap is full the clock waits, so after an enemy is destroyed the next one comes a full gap later. The gap stops growing shorter after level 13:
+- **Gap between enemies:** 7.8 s at the start of level 1 (±20%; S doubled the old 3.9 s ramp), shrinking steadily with the level, the bauble of the
+  level and the generators already destroyed, down to 5.97 s at the start of level 13 and 5.59 s on its last bauble
+  with one generator left. The clock counts from the moment the cap stops being full (later losses do not restart it) and waits while the cap
+  is full, so after an enemy is destroyed the top-up comes a full gap later. The gap stops growing shorter after level 13:
   levels 14-30 use level 13's gaps (further baubles and generators count as level 13's last ones).
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),
@@ -66,6 +68,10 @@ and its tests together, and update this page.
   generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from
   level 12) are as tough on levels 14-30 as on level 13. Later levels get harder through more baubles, generators,
   shield generators and bombers, not tougher targets.
+- **Enemy shooting stops growing after level 13** (S, 2026-12-18): fire rate 1 + 0.07 × level (1.07× on level 1,
+  1.91× from level 13), drone bullets 235 + 10 × level (365 from level 13), bomber bullets 190 + 6 × level (268 from
+  level 13) and 5 + level / 2 bullets per bomber spread (11 from level 13). Drones fire bursts of 1, 2 from level 4
+  and 3 from level 8.
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).

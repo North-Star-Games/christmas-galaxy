@@ -170,10 +170,10 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('shortens the gap between enemies as difficulty rises, from 3.9 seconds on the same ramp as before', () => {
-    expect(R.spawnInterval(1)).toBeCloseTo(3.9);
-    expect(R.spawnInterval(0)).toBe(3.9);
-    expect(R.spawnInterval(100)).toBe(1.1);
+  it('shortens the gap between enemies as difficulty rises, from 7.8 seconds (the old ramp doubled)', () => {
+    expect(R.spawnInterval(1)).toBeCloseTo(7.8);
+    expect(R.spawnInterval(0)).toBe(7.8);
+    expect(R.spawnInterval(100)).toBe(2.2);
     expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
     expect(R.SPAWN_RAMP_DIFFICULTY).toBeCloseTo(37.7);
     expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(15.5);
@@ -186,10 +186,10 @@ describe('enemies', () => {
       const b = R.baubleCount(L) - 1;
       return R.spawnInterval(R.spawnDifficulty(L, b, R.generatorCount(L, b) - 1));
     };
-    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(3.9);
+    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(7.8);
     for (let L = 2; L <= R.SPAWN_LEVEL_CAP; L++) expect(hardest(L)).toBeLessThan(hardest(L - 1));
-    expect(hardest(13)).toBeCloseTo(2.79, 2);
-    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(2.98, 2);
+    expect(hardest(13)).toBeCloseTo(5.59, 2);
+    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(5.97, 2);
     // every moment of levels 14-30 spawns like the same moment of level 13, and never faster than its hardest
     for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) {
       expect(R.spawnDifficulty(L, 0, 0)).toBe(R.spawnDifficulty(13, 0, 0));
@@ -230,13 +230,30 @@ describe('enemies', () => {
   });
 });
 
+describe('enemy shooting', () => {
+  it('stops getting faster after level 13', () => {
+    expect(R.FIRE_LEVEL_CAP).toBe(13);
+    expect(R.OUT_OF_VIEW_GAPS).toBe(0.5);
+    expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
+    expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
+    for (const L of [14, 16, 30]) {
+      expect(R.enemyFireRate(L)).toBe(R.enemyFireRate(13));
+      expect(R.droneShotSpeed(L)).toBe(365);
+      expect(R.bomberShotSpeed(L)).toBe(268);
+      expect(R.bomberSpread(L)).toBe(11);
+    }
+    expect(R.droneShotSpeed(1)).toBe(245);
+    expect(R.bomberSpread(1)).toBe(5);
+  });
+});
+
 describe('player aim assist', () => {
   const SPEED = 980,
     RANGE = 833;
 
-  it('is slight: at most about 6 degrees and 40 units beyond the target', () => {
-    expect(R.AIM_ASSIST_ANGLE).toBe(0.1);
-    expect(R.AIM_ASSIST_MISS).toBe(40);
+  it('is moderate: at most about 8.6 degrees and 60 units beyond the target', () => {
+    expect(R.AIM_ASSIST_ANGLE).toBe(0.15);
+    expect(R.AIM_ASSIST_MISS).toBe(60);
   });
 
   it('leaves the aim alone with no target near the line of fire', () => {
@@ -258,15 +275,15 @@ describe('player aim assist', () => {
   it('never bends a shot more than its angle, even up close', () => {
     // 30 units off at 150 is about 11 degrees: too far to assist
     expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 150, y: 30, r: 14 }])).toBe(0);
-    // within 6 degrees it is assisted
-    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 150, y: 12, r: 14 }])).toBeCloseTo(Math.atan2(12, 150));
+    // within 8.6 degrees it is assisted
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 150, y: 20, r: 14 }])).toBeCloseTo(Math.atan2(20, 150));
   });
 
   it('corrects at most the miss distance far away', () => {
-    // 70 units off at 700 is under 6 degrees but misses a radius-14 target by more than 40
-    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 70, r: 14 }])).toBe(0);
+    // 90 units off at 700 is under 8.6 degrees but misses a radius-14 target by more than 60
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 90, r: 14 }])).toBe(0);
     // a big target (a generator) gets more room
-    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 70, r: 34 }])).toBeCloseTo(Math.atan2(70, 700));
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 90, r: 34 }])).toBeCloseTo(Math.atan2(90, 700));
   });
 
   it('leads a moving target so the shot meets it', () => {
