@@ -16,6 +16,11 @@ permissions:
 env:
   WRANGLER_SEND_METRICS: 'false'
 
+# explicit bash runs steps with -eo pipefail, so a failing `wrangler … | tee` fails the step
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
     name: Lint, test and build
