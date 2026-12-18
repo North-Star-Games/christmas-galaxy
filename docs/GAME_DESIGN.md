@@ -50,7 +50,7 @@ and its tests together, and update this page.
   once (kept at least 220 units apart). Each one warps in right inside the player's view, near
   the edge of the screen (8% of the shorter side in, 50 to 90 pixels) and as far from the rocket as the screen allows,
   clear of the force field and generators. Enemies no longer spawn on a timer at the arena's edge.
-- **Escaping an enemy:** an enemy that stays out of view for a whole gap leaves quietly, with no score, and counts as
+- **Escaping an enemy:** an enemy that stays out of view for half a gap (0.5 × the gap, `OUT_OF_VIEW_GAPS`) leaves quietly, with no score, and counts as
   missing from then on, like a destroyed one: if the cap was full, the clock starts then and the top-up comes a gap
   later.
 - **Only one bomber at a time**, anywhere in the game (they are the strongest enemy).

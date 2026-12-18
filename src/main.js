@@ -56,6 +56,7 @@ import {
   dartChargeSpeed,
   spawnInterval,
   enemyFireRate,
+  OUT_OF_VIEW_GAPS,
   droneShotSpeed,
   bomberShotSpeed,
   bomberSpread,
@@ -1863,11 +1864,11 @@ function updateStation(s, dt) {
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
   const gap = spawnInterval(diff) * s.gapRoll,
     cap = enemyCap(G.level);
-  // an enemy that stays out of view for a whole gap leaves quietly and counts as missing from then on
+  // an enemy that stays out of view for half a gap (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing from then on
   for (const e of enemies) {
     if (e.hp <= 0 || e.dieT !== undefined) continue;
     if (onScreen(e.x, e.y, -e.r)) e.offT = 0;
-    else if ((e.offT = (e.offT || 0) + dt) >= gap) {
+    else if ((e.offT = (e.offT || 0) + dt) >= gap * OUT_OF_VIEW_GAPS) {
       e.hp = 0;
       e.gone = true;
     }

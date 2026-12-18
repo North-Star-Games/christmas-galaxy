@@ -206,6 +206,9 @@ export const spawnInterval = (diff) =>
     SPAWN_INTERVAL_START,
   );
 
+/** An enemy out of view for this fraction of the spawn gap leaves and counts as missing. */
+export const OUT_OF_VIEW_GAPS = 0.5;
+
 /** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
 export const FIRE_LEVEL_CAP = 13;
 export const fireLevel = (L) => Math.min(L, FIRE_LEVEL_CAP);

@@ -233,6 +233,7 @@ describe('enemies', () => {
 describe('enemy shooting', () => {
   it('stops getting faster after level 13', () => {
     expect(R.FIRE_LEVEL_CAP).toBe(13);
+    expect(R.OUT_OF_VIEW_GAPS).toBe(0.5);
     expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
     expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
     for (const L of [14, 16, 30]) {
