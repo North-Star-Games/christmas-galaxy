@@ -139,9 +139,9 @@ describe('enemies', () => {
       const edge = Math.min(p.x - m, w - m - p.x, p.y - m, h - m - p.y);
       expect(edge).toBeCloseTo(0);
     }
-    expect(R.fringeInset(400, 800)).toBe(50);
-    expect(R.fringeInset(1000, 900)).toBe(72);
-    expect(R.fringeInset(3000, 2000)).toBe(90);
+    expect(R.fringeInset(400, 800)).toBe(30);
+    expect(R.fringeInset(1000, 900)).toBe(45);
+    expect(R.fringeInset(3000, 2000)).toBe(60);
   });
 
   it('ramps skill from 0 on level 1 to 1 from level 9', () => {
@@ -170,10 +170,10 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('shortens the gap between enemies as difficulty rises, from 7.8 seconds (the old ramp doubled)', () => {
-    expect(R.spawnInterval(1)).toBeCloseTo(7.8);
-    expect(R.spawnInterval(0)).toBe(7.8);
-    expect(R.spawnInterval(100)).toBe(2.2);
+  it('shortens the gap between enemies as difficulty rises, from 3.9 seconds', () => {
+    expect(R.spawnInterval(1)).toBeCloseTo(3.9);
+    expect(R.spawnInterval(0)).toBe(3.9);
+    expect(R.spawnInterval(100)).toBe(1.1);
     expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
     expect(R.SPAWN_RAMP_DIFFICULTY).toBeCloseTo(37.7);
     expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(15.5);
@@ -186,10 +186,10 @@ describe('enemies', () => {
       const b = R.baubleCount(L) - 1;
       return R.spawnInterval(R.spawnDifficulty(L, b, R.generatorCount(L, b) - 1));
     };
-    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(7.8);
+    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(3.9);
     for (let L = 2; L <= R.SPAWN_LEVEL_CAP; L++) expect(hardest(L)).toBeLessThan(hardest(L - 1));
-    expect(hardest(13)).toBeCloseTo(5.59, 2);
-    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(5.97, 2);
+    expect(hardest(13)).toBeCloseTo(2.79, 2);
+    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(2.98, 2);
     // every moment of levels 14-30 spawns like the same moment of level 13, and never faster than its hardest
     for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) {
       expect(R.spawnDifficulty(L, 0, 0)).toBe(R.spawnDifficulty(13, 0, 0));
@@ -233,7 +233,8 @@ describe('enemies', () => {
 describe('enemy shooting', () => {
   it('stops getting faster after level 13', () => {
     expect(R.FIRE_LEVEL_CAP).toBe(13);
-    expect(R.OUT_OF_VIEW_GAPS).toBe(0.5);
+    expect(R.OUT_OF_VIEW_GAPS).toBe(1);
+    expect(R.HOMING_INTERVAL_MULT).toBe(2);
     expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
     expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
     for (const L of [14, 16, 30]) {

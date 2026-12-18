@@ -152,8 +152,11 @@ export function fringePoint(t, w, h, inset) {
   return { x: inset, y: h - inset - d };
 }
 
-/** How far inside the screen edge enemies appear: 8% of the shorter side, between 50 and 90 pixels. */
-export const fringeInset = (w, h) => clamp(Math.min(w, h) * 0.08, 50, 90);
+/** How far inside the screen edge enemies appear: 5% of the shorter side, between 30 and 60 pixels. */
+export const fringeInset = (w, h) => clamp(Math.min(w, h) * 0.05, 30, 60);
+
+/** Enemies appear at fringe spots at least this share of the farthest spot's distance from the rocket. */
+export const SPAWN_FAR_SHARE = 0.9;
 
 /** Enemy sharpness, 0 on level 1 to 1 from level 9: prediction and aim accuracy. */
 export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
@@ -190,15 +193,15 @@ export const spawnDifficulty = (L, baubleIndex, generatorsDown) => {
 export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
 
 /**
- * Spawn gap ramp (seconds): 7.8 at difficulty 1 (the start of level 1), falling linearly to 2.2 at difficulty
- * 37.7, where level 30's hardest moment used to be (S doubled the whole ramp, which was 3.9 to 1.1). Since the cap the
- * game never gets past 15.5, so the fastest interval is about 5.59 s and the 2.2 s end of the ramp is never reached.
+ * Spawn interval ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
+ * 37.7, where level 30's hardest moment used to be. Since the cap the game never gets past 15.5, so the fastest
+ * interval is about 2.79 s and the 1.1 s end of the ramp is never reached. HOMING_INTERVAL_MULT doubles it.
  */
-export const SPAWN_INTERVAL_START = 7.8;
-export const SPAWN_INTERVAL_FLOOR = 2.2;
+export const SPAWN_INTERVAL_START = 3.9;
+export const SPAWN_INTERVAL_FLOOR = 1.1;
 export const SPAWN_RAMP_DIFFICULTY = hardestSpawnDifficulty(TREE_SLOTS);
 
-/** Seconds from the cap stopping being full to the top-up (before the random +-20%): 7.8 on level 1, 5.59 at least. */
+/** Spawn interval (before the random +-20%): 3.9 s on level 1, 2.79 s at least. */
 export const spawnInterval = (diff) =>
   clamp(
     SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (SPAWN_RAMP_DIFFICULTY - 1),
@@ -206,8 +209,14 @@ export const spawnInterval = (diff) =>
     SPAWN_INTERVAL_START,
   );
 
-/** An enemy out of view for this fraction of the spawn gap leaves and counts as missing. */
-export const OUT_OF_VIEW_GAPS = 0.5;
+/** An enemy out of view for this fraction of the spawn interval leaves and counts as missing. */
+export const OUT_OF_VIEW_GAPS = 1;
+
+/**
+ * Normally enemies arrive one at a time, one spawn interval apart (whatever other weapon the rocket carries). While it
+ * carries homing missiles the interval is this many times longer and the missing enemies all arrive at once.
+ */
+export const HOMING_INTERVAL_MULT = 2;
 
 /** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
 export const FIRE_LEVEL_CAP = 13;

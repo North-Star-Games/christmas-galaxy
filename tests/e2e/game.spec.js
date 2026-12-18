@@ -95,7 +95,32 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
-  test('tops enemies up to the tree row cap all at once, a gap after the cap stops being full', async ({ page }) => {
+  test('otherwise sends enemies one at a time, a gap apart, up to the tree row cap', async ({ page }) => {
+    test.setTimeout(40_000);
+    const errors = await openGame(page);
+    await startLevel1(page);
+    await game(page, () => {
+      const b = window.__bauble;
+      b.startLevel(9);
+      b.P.inv = 999;
+      window.__arrivals = [];
+      let n = 0;
+      setInterval(() => {
+        const m = b.enemies.length;
+        if (m > n) window.__arrivals.push({ t: performance.now(), m, from: n });
+        n = m;
+      }, 50);
+    });
+    await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 15_000 }).toBe(2);
+    await page.waitForTimeout(3000);
+    const a = await game(page, () => window.__arrivals);
+    expect(Math.max(...a.map((q) => q.m))).toBe(2); // the second tree row allows two
+    expect(a.every((q) => q.m === q.from + 1)).toBe(true); // never two at once
+    expect(a.every((q, i) => i === 0 || q.t - a[i - 1].t > 2000)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('with homing missiles, tops enemies up to the tree row cap all at once', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = await openGame(page);
     await startLevel1(page);
@@ -103,6 +128,7 @@ test.describe('Bauble rescue', () => {
       const b = window.__bauble;
       b.startLevel(9);
       b.P.inv = 999;
+      b.P.weapon = 'homing';
       window.__arrivals = [];
       let n = 0;
       setInterval(() => {
