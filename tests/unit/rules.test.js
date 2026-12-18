@@ -127,11 +127,23 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(0)).toBe(630);
   });
 
-  it('spawns faster as difficulty rises, within 1.1 to 4.2 seconds', () => {
-    expect(R.spawnInterval(0)).toBe(4.2);
+  it('spawns faster as difficulty rises, from 3.9 to 1.1 seconds', () => {
     expect(R.spawnInterval(1)).toBeCloseTo(3.9);
+    expect(R.spawnInterval(0)).toBe(3.9);
     expect(R.spawnInterval(100)).toBe(1.1);
     expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
+    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(37.1);
+    expect(R.spawnInterval(10)).toBeLessThan(R.spawnInterval(9));
+  });
+
+  it('reaches the 1.1 second spawn floor only on level 30', () => {
+    const hardest = (L) => {
+      const b = R.baubleCount(L) - 1;
+      return R.spawnInterval(R.spawnDifficulty(L, b, R.generatorCount(L, b) - 1));
+    };
+    for (let L = 1; L < R.TREE_SLOTS; L++) expect(hardest(L)).toBeGreaterThan(1.1);
+    expect(hardest(R.TREE_SLOTS)).toBeCloseTo(1.1);
+    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(3.9);
   });
 
   it('unlocks darts on level 2 and bombers on level 3', () => {
