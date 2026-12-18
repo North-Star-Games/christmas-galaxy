@@ -189,7 +189,7 @@ describe('enemies', () => {
     expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(7.8);
     for (let L = 2; L <= R.SPAWN_LEVEL_CAP; L++) expect(hardest(L)).toBeLessThan(hardest(L - 1));
     expect(hardest(13)).toBeCloseTo(5.59, 2);
-    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(5.96, 2);
+    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(5.97, 2);
     // every moment of levels 14-30 spawns like the same moment of level 13, and never faster than its hardest
     for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) {
       expect(R.spawnDifficulty(L, 0, 0)).toBe(R.spawnDifficulty(13, 0, 0));

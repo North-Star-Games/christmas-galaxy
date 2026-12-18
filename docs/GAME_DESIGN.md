@@ -55,7 +55,7 @@ and its tests together, and update this page.
   later.
 - **Only one bomber at a time**, anywhere in the game (they are the strongest enemy).
 - **Gap between enemies:** 7.8 s at the start of level 1 (±20%; S doubled the old 3.9 s ramp), shrinking steadily with the level, the bauble of the
-  level and the generators already destroyed, down to 5.96 s at the start of level 13 and 5.59 s on its last bauble
+  level and the generators already destroyed, down to 5.97 s at the start of level 13 and 5.59 s on its last bauble
   with one generator left. The clock counts from the moment the cap stops being full (later losses do not restart it) and waits while the cap
   is full, so after an enemy is destroyed the top-up comes a full gap later. The gap stops growing shorter after level 13:
   levels 14-30 use level 13's gaps (further baubles and generators count as level 13's last ones).
