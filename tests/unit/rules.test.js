@@ -130,6 +130,14 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(0)).toBe(630);
   });
 
+  it('caps the dart dash at 810 from level 9', () => {
+    expect(R.dartChargeSpeed(1)).toBe(650);
+    expect(R.dartChargeSpeed(8)).toBe(790);
+    expect(R.dartChargeSpeed(9)).toBe(810);
+    for (const L of levels) expect(R.dartChargeSpeed(L)).toBeLessThanOrEqual(810);
+    expect(R.dartChargeSpeed(30)).toBe(810);
+  });
+
   it('spawns faster as difficulty rises, from 3.9 to 1.1 seconds', () => {
     expect(R.spawnInterval(1)).toBeCloseTo(3.9);
     expect(R.spawnInterval(0)).toBe(3.9);

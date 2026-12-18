@@ -91,7 +91,9 @@ export const enemySkill = (L) => clamp((L - 1) / 8, 0, 1);
 /** Top speeds (the rocket flies at 420). */
 export const dartSpeed = (L) => 250 + Math.min(40, (L - 1) * 5);
 export const droneSpeed = (L) => 175 + Math.min(30, (L - 1) * 4);
-export const dartChargeSpeed = (L) => 630 + L * 20;
+/** Dart charge (dash) speed: 650 on level 1, +20 per level, capped at 810 from level 9. */
+export const DART_CHARGE_MAX = 810;
+export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
 
 /** Spawn difficulty: rises with the level, the bauble index and the generators already destroyed. */
 export const spawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
