@@ -226,7 +226,7 @@ export const OUT_OF_VIEW_GAPS = 1;
  * homing). With homing missiles the wait is always HOMING_INTERVAL_MULT intervals and the missing enemies all arrive
  * at once.
  */
-export const SPAWN_INTERVAL_MULT = 2;
+export const SPAWN_INTERVAL_MULT = 1.5;
 export const SPAWN_MULT_FROM_CAP = 3;
 export const HOMING_INTERVAL_MULT = 2;
 
