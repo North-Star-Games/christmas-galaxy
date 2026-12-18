@@ -40,13 +40,18 @@ and its tests together, and update this page.
 
 ## Enemies
 
-- **One enemy attacks at a time**, on every level. When it is destroyed, the next one arrives after a short gap and
-  warps in right inside the player's view, near the edge of the screen (8% of the shorter side in, 50 to 90 pixels) and
-  as far from the rocket as the screen allows, clear of the force field and generators. Enemies no longer spawn on a
-  timer at the arena's edge.
+- **Enemies alive at once follow the tree row:** 1 on the first row (levels 1-8), 2 on the second (9-15), 3 on the
+  third (16-21), 4 on the fourth (22-26), 5 on the fifth (27-29) and 6 on level 30, the same for every bauble of a
+  level. Enemies arrive one at a time, never several at once: each one warps in right inside the player's view, near
+  the edge of the screen (8% of the shorter side in, 50 to 90 pixels) and as far from the rocket as the screen allows,
+  clear of the force field and generators. Enemies no longer spawn on a timer at the arena's edge.
+- **Escaping an enemy:** an enemy that stays out of view for a whole gap (below) leaves quietly, with no score, and a
+  replacement is due right away, or one gap after the last arrival if that is later. When a regular arrival and a
+  replacement are both due, only the earlier one happens and the next comes one gap after it.
+- **Only one bomber at a time**, anywhere in the game (they are the strongest enemy).
 - **Gap between enemies:** 3.9 s at the start of level 1 (±20%), shrinking steadily with the level, the bauble of the
   level and the generators already destroyed, down to 2.98 s at the start of level 13 and 2.79 s on its last bauble
-  with one generator left. The gap only runs while no enemy is around, and stops growing shorter after level 13:
+  with one generator left. While the cap is full the clock waits, so after an enemy is destroyed the next one comes a full gap later. The gap stops growing shorter after level 13:
   levels 14-30 use level 13's gaps (further baubles and generators count as level 13's last ones).
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),

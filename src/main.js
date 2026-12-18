@@ -47,7 +47,7 @@ import {
   generatorSpread,
   guardedCount,
   wardHp,
-  ENEMIES_AT_ONCE,
+  enemyCap,
   fringePoint,
   fringeInset,
   enemySkill,
@@ -1848,16 +1848,35 @@ function updateStation(s, dt) {
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   const diff = spawnDifficulty(G.level, G.si, done);
-  // one enemy attacks at a time: the gap to the next one only runs while none is around
-  if (enemies.length >= ENEMIES_AT_ONCE) {
-    if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
-    s.spawnT = spawnInterval(diff) * s.gapRoll;
+  // one spawn clock: enemies arrive one at a time, a gap apart, up to the level's cap
+  if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
+  const gap = spawnInterval(diff) * s.gapRoll,
+    cap = enemyCap(G.level);
+  s.sinceSpawn = (s.sinceSpawn ?? gap) + dt;
+  // an enemy that stays out of view for a whole gap leaves; its replacement is due now, or a gap after the last
+  // arrival, whichever is later, and a regular arrival due earlier than that wins and takes its place
+  for (const e of enemies) {
+    if (e.hp <= 0 || e.dieT !== undefined) continue;
+    if (onScreen(e.x, e.y, -e.r)) e.offT = 0;
+    else if ((e.offT = (e.offT || 0) + dt) >= gap) {
+      e.hp = 0;
+      e.gone = true;
+      s.spawnT = Math.min(s.spawnT, Math.max(0, gap - s.sinceSpawn));
+    }
+  }
+  const live = enemies.filter((e) => e.hp > 0);
+  // while the cap is full the clock waits, so the next enemy comes a gap after one is gone
+  if (live.length >= cap) {
+    s.spawnT = gap;
     return;
   }
   s.spawnT -= dt;
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
-    spawnEnemy(pick(spawnableEnemies(G.level, done)), s, viewSpawnPoint(s));
+    s.spawnT = spawnInterval(diff) * s.gapRoll;
+    s.sinceSpawn = 0;
+    const bombers = live.filter((e) => e.type === 'bomber').length;
+    spawnEnemy(pick(spawnableEnemies(G.level, done, bombers)), s, viewSpawnPoint(s));
   }
 }
 
@@ -2077,6 +2096,12 @@ function updateEnemies(dt) {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
     if (e.hp > 0) continue;
+    if (e.gone) {
+      // an enemy the player escaped from just leaves, quietly and off screen
+      enemies[i] = enemies[enemies.length - 1];
+      enemies.pop();
+      continue;
+    }
     const col = e.type === 'drone' ? COL.violet : e.type === 'dart' ? COL.lime : COL.orange;
     explode(e.x, e.y, e.r * 1.4, col);
     confetti(e.x, e.y, e.type === 'bomber' ? 26 : 12, 220);
@@ -4291,6 +4316,10 @@ window.__bauble = {
   }),
   spawnTest: (t) => spawnEnemy(t, ST(), { x: P.x + rand(-500, 500), y: P.y + rand(-300, 300) }),
   ebCount: () => eb.length,
+  view: () => ({ W, H }),
+  get Z() {
+    return Z;
+  },
   get lastViewSpawn() {
     return lastViewSpawn;
   },

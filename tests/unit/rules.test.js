@@ -121,8 +121,9 @@ describe('hit points', () => {
 });
 
 describe('enemies', () => {
-  it('sends exactly one enemy at a time on every level', () => {
-    expect(R.ENEMIES_AT_ONCE).toBe(1);
+  it('allows as many enemies at once as the tree row: 1 on the first row up to 6 on the top', () => {
+    expect([1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30].map(R.enemyCap)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
+    for (const L of levels) expect(R.enemyCap(L)).toBe(R.baubleCount(L));
   });
 
   it('spawns enemies on the inset edge of the screen', () => {
@@ -207,6 +208,14 @@ describe('enemies', () => {
     expect(new Set(R.spawnableEnemies(1, 1))).toEqual(new Set(['drone', 'dart']));
     expect(new Set(R.spawnableEnemies(1, 2))).toEqual(new Set(['drone', 'dart', 'bomber']));
     expect(new Set(R.spawnableEnemies(3, 0))).toEqual(new Set(['drone', 'dart', 'bomber']));
+  });
+
+  it('allows only one bomber at a time anywhere in the game', () => {
+    expect(R.MAX_BOMBERS).toBe(1);
+    for (const L of levels) {
+      expect(R.spawnableEnemies(L, 9, 0)).toContain('bomber');
+      expect(R.spawnableEnemies(L, 9, 1)).not.toContain('bomber');
+    }
   });
 
   it('gives bombers 10 + L hit points, up to level 13', () => {
