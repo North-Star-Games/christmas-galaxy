@@ -229,3 +229,60 @@ describe('enemies', () => {
     expect([1, 4, 8, 12, 13, 30].map(R.dartHp)).toEqual([2, 3, 4, 5, 5, 5]);
   });
 });
+
+describe('player aim assist', () => {
+  const SPEED = 980,
+    RANGE = 833;
+
+  it('is slight: at most about 6 degrees and 40 units beyond the target', () => {
+    expect(R.AIM_ASSIST_ANGLE).toBe(0.1);
+    expect(R.AIM_ASSIST_MISS).toBe(40);
+  });
+
+  it('leaves the aim alone with no target near the line of fire', () => {
+    expect(R.assistedAim(0, 0, 0.3, SPEED, RANGE, [])).toBe(0.3);
+    // well off the line, behind, or out of range
+    const off = [
+      { x: 300, y: 200, r: 14 },
+      { x: -300, y: 0, r: 14 },
+      { x: 1200, y: 0, r: 14 },
+    ];
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, off)).toBe(0);
+  });
+
+  it('turns a shot that would just miss onto a still target', () => {
+    const a = R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 400, y: 30, r: 14 }]);
+    expect(a).toBeCloseTo(Math.atan2(30, 400));
+  });
+
+  it('never bends a shot more than its angle, even up close', () => {
+    // 30 units off at 150 is about 11 degrees: too far to assist
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 150, y: 30, r: 14 }])).toBe(0);
+    // within 6 degrees it is assisted
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 150, y: 12, r: 14 }])).toBeCloseTo(Math.atan2(12, 150));
+  });
+
+  it('corrects at most the miss distance far away', () => {
+    // 70 units off at 700 is under 6 degrees but misses a radius-14 target by more than 40
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 70, r: 14 }])).toBe(0);
+    // a big target (a generator) gets more room
+    expect(R.assistedAim(0, 0, 0, SPEED, RANGE, [{ x: 700, y: 70, r: 34 }])).toBeCloseTo(Math.atan2(70, 700));
+  });
+
+  it('leads a moving target so the shot meets it', () => {
+    const t = { x: 400, y: 0, vx: 0, vy: 150, r: 14 };
+    const a = R.assistedAim(0, 0, 0.1, SPEED, RANGE, [t]);
+    expect(a).toBeGreaterThan(0.14); // the target is dead ahead now but moving, so the shot leads it
+    // when the shot reaches x = 400 the target has moved to the same height
+    const tt = 400 / Math.cos(a) / SPEED;
+    expect(Math.tan(a) * 400).toBeCloseTo(t.vy * tt, 3);
+  });
+
+  it('picks the target nearest the line of fire', () => {
+    const a = R.assistedAim(0, 0, 0, SPEED, RANGE, [
+      { x: 400, y: 30, r: 14 },
+      { x: 400, y: -10, r: 14 },
+    ]);
+    expect(a).toBeCloseTo(Math.atan2(-10, 400));
+  });
+});

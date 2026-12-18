@@ -57,6 +57,7 @@ import {
   spawnInterval,
   spawnDifficulty,
   spawnableEnemies,
+  assistedAim,
 } from './game/rules.js';
 import { createStore } from './game/storage.js';
 import { GEN_R, BUBBLE_R, WARD_R, layoutGenerators, wardPattern } from './game/layout.js';
@@ -1333,22 +1334,36 @@ function spawnEnemy(type, s, at) {
 }
 
 // ---------- update ----------
+// what regular shots may be pulled toward: enemies, and in a fight the shield generators and unprotected generators
+function aimTargets() {
+  const t = [];
+  for (const e of enemies) if (e.hp > 0 && e.dieT === undefined) t.push(e);
+  const s = ST();
+  if (s && G.phase === 'fight') {
+    for (const gn of s.gens) if (gn.hp > 0 && !guardedGen(gn)) t.push({ x: gn.x, y: gn.y, r: GEN_R });
+    for (const w of liveWards(s)) t.push({ x: w.x, y: w.y, r: WARD_R });
+  }
+  return t;
+}
 function shootPlayer(off = 0, o = {}) {
   const ca0 = Math.cos(P.aimA),
-    sa0 = Math.sin(P.aimA),
-    ca = Math.cos(P.aimA + off),
-    sa = Math.sin(P.aimA + off);
+    sa0 = Math.sin(P.aimA);
   if (!off) P.gun = -P.gun || 1;
   const ox = P.x + ca0 * 22 - sa0 * 5 * P.gun,
     oy = P.y + sa0 * 22 + ca0 * 5 * P.gun;
-  const along = Math.max(0, P.vx * ca + P.vy * sa);
-  const v = (o.speed || 980) + along;
+  const life = o.life || 0.85;
+  let a = P.aimA + off;
+  const v = (o.speed || 980) + Math.max(0, P.vx * Math.cos(a) + P.vy * Math.sin(a));
+  // regular shots get a slight aim assist toward the target nearest their line
+  if (!o.kind) a = assistedAim(ox, oy, a, v, v * life, aimTargets());
+  const ca = Math.cos(a),
+    sa = Math.sin(a);
   pb.push({
     x: ox,
     y: oy,
     vx: ca * v,
     vy: sa * v,
-    life: o.life || 0.85,
+    life,
     dmg: o.dmg || 1,
     kind: o.kind || 'shot',
     tgt: null,
@@ -4339,6 +4354,9 @@ window.__bauble = {
   killGen,
   killWard,
   shootPlayer,
+  get pb() {
+    return pb;
+  },
   get pickups() {
     return pickups;
   },

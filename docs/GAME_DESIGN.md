@@ -34,6 +34,10 @@ and its tests together, and update this page.
 - **Star nova** (special weapon): start with 3, +1 for every 3 baubles freed in the game. A huge shockwave from the
   rocket wipes out the enemies and enemy shots it touches (the rest are destroyed when it ends) and gives the same 1.1 s
   of invincibility as a hit.
+- **Aim assist:** regular shots bend slightly toward the target nearest their line of fire (an enemy, a shield generator
+  or a generator that can be hurt), aiming where a moving enemy will be. A shot turns at most about 6° (0.1 rad), and
+  only toward a target it would miss by no more than 40 units beyond the target's edge, so far-off shots get no more
+  help than close ones. Power-up shots (laser, homing missiles, spread shot) get no assist.
 - **Weapon power-ups:** one per bauble, at a random time and place: laser (continuous scorching beam), homing missiles,
   spread shot. A hit while carrying one costs only the power-up, not a shield point (it still gives the 1.1 s of
   invincibility); the power-ups are also reset at the start of a level.
