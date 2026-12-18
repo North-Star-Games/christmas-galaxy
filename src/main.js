@@ -359,21 +359,21 @@ function makeHex() {
 const HEX = makeHex();
 
 function makeFarPlanet(hue, ring) {
+  // planets are solid: nothing behind one shows through it. A ring is opaque too and is split along its own long
+  // axis, so its far half passes behind the planet and its near half in front of it, whatever the tilt
   const c = mk(200, 200),
     x = c.getContext('2d'),
     cx = 100,
     cy = 100,
     r = 50;
-  const ringPath = () => {
-    x.beginPath();
-    x.ellipse(cx, cy, r * 1.8, r * 0.45, -0.35, 0, TAU);
-  };
-  if (ring) {
-    x.strokeStyle = `hsla(${hue + 40},90%,80%,.55)`;
+  const ringArc = (from, to) => {
+    x.strokeStyle = `hsl(${hue + 40},90%,80%)`;
     x.lineWidth = 7;
-    ringPath();
+    x.beginPath();
+    x.ellipse(cx, cy, r * 1.8, r * 0.45, -0.35, from, to);
     x.stroke();
-  }
+  };
+  if (ring) ringArc(0, TAU);
   const gr = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
   gr.addColorStop(0, `hsl(${hue},90%,82%)`);
   gr.addColorStop(0.6, `hsl(${hue},70%,55%)`);
@@ -382,17 +382,7 @@ function makeFarPlanet(hue, ring) {
   x.beginPath();
   x.arc(cx, cy, r, 0, TAU);
   x.fill();
-  if (ring) {
-    x.save();
-    x.beginPath();
-    x.rect(0, cy - 4, 200, 120);
-    x.clip();
-    x.strokeStyle = `hsla(${hue + 40},90%,85%,.75)`;
-    x.lineWidth = 7;
-    ringPath();
-    x.stroke();
-    x.restore();
-  }
+  if (ring) ringArc(0, PI); // the near half, below the ring's long axis
   return c;
 }
 
@@ -2716,10 +2706,8 @@ function drawBackground() {
       sy = H / 2 + (p.y - cam.y * p.f) * BASE,
       r = p.r * BASE * 2;
     if (sx < -r || sx > W + r || sy < -r || sy > H + r) continue;
-    g.globalAlpha = 0.75;
     g.drawImage(p.spr, sx - r, sy - r, r * 2, r * 2);
   }
-  g.globalAlpha = 1;
 }
 
 function drawStation(s) {
