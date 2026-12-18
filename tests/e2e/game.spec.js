@@ -111,7 +111,10 @@ test.describe('Bauble rescue', () => {
         n = m;
       }, 50);
     });
-    await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 15_000 }).toBe(2);
+    // a dart can dash out of view and leave, so watch the most seen at once rather than the count right now
+    await expect
+      .poll(() => game(page, () => Math.max(0, ...window.__arrivals.map((q) => q.m))), { timeout: 15_000 })
+      .toBe(2);
     await page.waitForTimeout(3000);
     const a = await game(page, () => window.__arrivals);
     expect(Math.max(...a.map((q) => q.m))).toBe(2); // the second tree row allows two

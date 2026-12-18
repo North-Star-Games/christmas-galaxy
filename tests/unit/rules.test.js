@@ -210,11 +210,16 @@ describe('enemies', () => {
     expect(new Set(R.spawnableEnemies(3, 0))).toEqual(new Set(['drone', 'dart', 'bomber']));
   });
 
-  it('allows only one bomber at a time anywhere in the game', () => {
+  it('allows only one bomber and two drones at a time anywhere in the game', () => {
     expect(R.MAX_BOMBERS).toBe(1);
+    expect(R.MAX_DRONES).toBe(2);
     for (const L of levels) {
       expect(R.spawnableEnemies(L, 9, 0)).toContain('bomber');
       expect(R.spawnableEnemies(L, 9, 1)).not.toContain('bomber');
+      // at most two drones at once; darts have no limit of their own
+      expect(R.spawnableEnemies(L, 9, 0, 1)).toContain('drone');
+      expect(R.spawnableEnemies(L, 9, 0, 2)).not.toContain('drone');
+      expect(R.spawnableEnemies(L, 9, 1, 2)).toEqual(['dart', 'dart']);
     }
   });
 

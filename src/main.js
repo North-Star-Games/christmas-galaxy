@@ -1894,11 +1894,13 @@ function updateStation(s, dt) {
     s.gapRoll = rand(0.8, 1.2);
     s.spawnGap = undefined;
     s.spawnT = spawnInterval(diff) * s.gapRoll * spawnIntervalMult(P.weapon, cap);
-    let bombers = live.filter((e) => e.type === 'bomber').length;
+    let bombers = live.filter((e) => e.type === 'bomber').length,
+      drones = live.filter((e) => e.type === 'drone').length;
     const placed = [];
     for (let n = live.length; n < (topUp ? cap : live.length + 1); n++) {
-      const type = pick(spawnableEnemies(G.level, done, bombers));
+      const type = pick(spawnableEnemies(G.level, done, bombers, drones));
       if (type === 'bomber') bombers++;
+      if (type === 'drone') drones++;
       const at = viewSpawnPoint(s, placed);
       placed.push(at);
       spawnEnemy(type, s, at);
