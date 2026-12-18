@@ -68,15 +68,11 @@ describe('level layout', () => {
     for (const r of [55, 110, 230]) expect(R.fieldRadius(r)).toBeGreaterThan(r + 50);
   });
 
-  it('uses 3 to 7 generators, more on later levels and later baubles', () => {
-    expect(R.generatorCount(1, 0)).toBe(3);
-    expect(R.generatorCount(3, 0)).toBe(4);
-    expect(R.generatorCount(3, 1)).toBe(5);
+  it('uses 3 generators on the bottom tree row and one more on each row above', () => {
+    const rows = [1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30].map((L) => R.generatorCount(L, 0));
+    expect(rows).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]);
     for (const L of levels)
-      for (let i = 0; i < R.baubleCount(L); i++) {
-        expect(R.generatorCount(L, i)).toBeGreaterThanOrEqual(3);
-        expect(R.generatorCount(L, i)).toBeLessThanOrEqual(7);
-      }
+      for (let i = 0; i < R.baubleCount(L); i++) expect(R.generatorCount(L, i)).toBe(R.generatorCount(L, 0));
   });
 
   it('spreads generators wider with the level, up to a cap', () => {
@@ -132,7 +128,7 @@ describe('enemies', () => {
     expect(R.spawnInterval(0)).toBe(3.9);
     expect(R.spawnInterval(100)).toBe(1.1);
     expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
-    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(37.1);
+    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(37.7);
     expect(R.spawnInterval(10)).toBeLessThan(R.spawnInterval(9));
   });
 
