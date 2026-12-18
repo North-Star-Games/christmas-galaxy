@@ -56,7 +56,7 @@ import {
 } from './game/rules.js';
 import { createStore } from './game/storage.js';
 import { GEN_R, BUBBLE_R, WARD_R, layoutGenerators, wardPattern } from './game/layout.js';
-import { initAudio, SFX, music, isMuted, setMuted, setThrust } from './audio.js';
+import { initAudio, watchAudioLifecycle, audioInfo, SFX, music, isMuted, setMuted, setThrust } from './audio.js';
 import { registerServiceWorker } from './pwa.js';
 
 const store = createStore();
@@ -1088,6 +1088,7 @@ function toggleMute() {
   $('muteBtn').style.opacity = isMuted() ? 0.45 : 1;
 }
 setMuted(store.loadMuted());
+watchAudioLifecycle();
 $('muteBtn').style.opacity = isMuted() ? 0.45 : 1;
 function toMenu() {
   G.state = 'menu';
@@ -4272,6 +4273,7 @@ window.__bauble = {
   },
   input,
   startLevel,
+  audioInfo,
   cam,
   killGen,
   killWard,
