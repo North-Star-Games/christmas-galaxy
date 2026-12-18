@@ -68,6 +68,10 @@ and its tests together, and update this page.
   generators (40% of a generator), bombers, drones (3 on level 1, 6 from level 12) and darts (2 on level 1, 5 from
   level 12) are as tough on levels 14-30 as on level 13. Later levels get harder through more baubles, generators,
   shield generators and bombers, not tougher targets.
+- **Enemy shooting stops growing after level 13** (S, 2026-12-18): fire rate 1 + 0.07 × level (1.07× on level 1,
+  1.91× from level 13), drone bullets 235 + 10 × level (365 from level 13), bomber bullets 190 + 6 × level (268 from
+  level 13) and 5 + level / 2 bullets per bomber spread (11 from level 13). Drones fire bursts of 1, 2 from level 4
+  and 3 from level 8.
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).

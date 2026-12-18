@@ -55,6 +55,10 @@ import {
   droneSpeed,
   dartChargeSpeed,
   spawnInterval,
+  enemyFireRate,
+  droneShotSpeed,
+  bomberShotSpeed,
+  bomberSpread,
   spawnDifficulty,
   spawnableEnemies,
   assistedAim,
@@ -1893,7 +1897,7 @@ function updateStation(s, dt) {
 function updateEnemies(dt) {
   const s = ST(),
     L = G.level,
-    rateMul = 1 + L * 0.07;
+    rateMul = enemyFireRate(L);
   for (const e of enemies) {
     e.t += dt;
     e.hit = Math.max(0, e.hit - dt);
@@ -1956,7 +1960,7 @@ function updateEnemies(dt) {
       e.ft -= dt;
       if (los && d < 650 && onScreen(e.x, e.y)) {
         if (e.type === 'drone' && e.ft <= 0) {
-          const bs = 235 + L * 10,
+          const bs = droneShotSpeed(L),
             burst = L >= 8 ? 3 : L >= 4 ? 2 : 1;
           e.ft = rand(2.2, 3.2) / rateMul;
           for (let i = 0; i < burst; i++)
@@ -1969,9 +1973,9 @@ function updateEnemies(dt) {
         }
         if (e.type === 'bomber' && e.ft <= 0) {
           e.ft = rand(2.8, 3.6) / rateMul;
-          const bs = 190 + L * 6,
+          const bs = bomberShotSpeed(L),
             a = aimAt(e.x, e.y, e.vx, e.vy, bs, true),
-            n = 5 + (L >> 1);
+            n = bomberSpread(L);
           for (let i = 0; i < n; i++) enemyShot(e.x, e.y, a + (i - (n - 1) / 2) * 0.2, bs, COL.orange, 9, e.vx, e.vy);
           SFX.eshot();
         }

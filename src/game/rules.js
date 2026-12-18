@@ -206,6 +206,22 @@ export const spawnInterval = (diff) =>
     SPAWN_INTERVAL_START,
   );
 
+/** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
+export const FIRE_LEVEL_CAP = 13;
+export const fireLevel = (L) => Math.min(L, FIRE_LEVEL_CAP);
+
+/** Enemy fire rate multiplier: 1 + 0.07 per level, so 1.07 on level 1 and 1.91 from level 13. */
+export const enemyFireRate = (L) => 1 + fireLevel(L) * 0.07;
+
+/** Drone bullet speed: 235 + 10 per level, 365 from level 13. */
+export const droneShotSpeed = (L) => 235 + fireLevel(L) * 10;
+
+/** Bomber bullet speed: 190 + 6 per level, 268 from level 13. */
+export const bomberShotSpeed = (L) => 190 + fireLevel(L) * 6;
+
+/** Bullets in a bomber spread: 5 + half the level (rounded down), 11 from level 13. */
+export const bomberSpread = (L) => 5 + (fireLevel(L) >> 1);
+
 /** Bomber hit points: 10 + L (it was 10 + 2L), so 23 from level 13. */
 export const bomberHp = (L) => 10 + hpLevel(L);
 

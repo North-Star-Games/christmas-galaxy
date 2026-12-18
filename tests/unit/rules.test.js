@@ -230,6 +230,22 @@ describe('enemies', () => {
   });
 });
 
+describe('enemy shooting', () => {
+  it('stops getting faster after level 13', () => {
+    expect(R.FIRE_LEVEL_CAP).toBe(13);
+    expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
+    expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
+    for (const L of [14, 16, 30]) {
+      expect(R.enemyFireRate(L)).toBe(R.enemyFireRate(13));
+      expect(R.droneShotSpeed(L)).toBe(365);
+      expect(R.bomberShotSpeed(L)).toBe(268);
+      expect(R.bomberSpread(L)).toBe(11);
+    }
+    expect(R.droneShotSpeed(1)).toBe(245);
+    expect(R.bomberSpread(1)).toBe(5);
+  });
+});
+
 describe('player aim assist', () => {
   const SPEED = 980,
     RANGE = 833;

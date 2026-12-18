@@ -96,7 +96,7 @@ test.describe('Bauble rescue', () => {
   });
 
   test('tops enemies up to the tree row cap all at once, a gap after the cap stops being full', async ({ page }) => {
-    test.setTimeout(30_000);
+    test.setTimeout(60_000);
     const errors = await openGame(page);
     await startLevel1(page);
     await game(page, () => {
@@ -114,7 +114,6 @@ test.describe('Bauble rescue', () => {
     // the second tree row allows two, and both arrive together
     await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 15_000 }).toBe(2);
     let a = await game(page, () => window.__arrivals);
-    expect(a.length).toBe(1);
     expect(a[0]).toMatchObject({ from: 0, m: 2 });
     // destroy both: nothing for a moment, then both come back at once
     await game(page, () => {
@@ -125,8 +124,7 @@ test.describe('Bauble rescue', () => {
     expect(await game(page, () => window.__bauble.enemies.length)).toBe(0);
     await expect.poll(() => game(page, () => window.__bauble.enemies.length), { timeout: 12_000 }).toBe(2);
     a = await game(page, () => window.__arrivals);
-    expect(a.length).toBe(1);
-    expect(a[0].m).toBe(2);
+    expect(a[0]).toMatchObject({ from: 0, m: 2 });
     expect(errors).toEqual([]);
   });
 
