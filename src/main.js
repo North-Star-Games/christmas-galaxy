@@ -56,6 +56,8 @@ import {
   dartChargeSpeed,
   spawnInterval,
   enemyFireRate,
+  droneAccel,
+  dartAccel,
   OUT_OF_VIEW_GAPS,
   HOMING_INTERVAL_MULT,
   SPAWN_FAR_SHARE,
@@ -1306,7 +1308,7 @@ function spawnEnemy(type, s, at) {
       r: 17,
       hp: droneHp(L),
       spd: 130,
-      acc: 330 + L * 15,
+      acc: droneAccel(L),
       turn: 5,
       pref: rand(220, 330),
       orb: pick([-1, 1]),
@@ -1314,7 +1316,7 @@ function spawnEnemy(type, s, at) {
       score: 100,
     });
   if (type === 'dart')
-    Object.assign(e, { r: 15, hp: dartHp(L), spd: enemyMax(), acc: 420 + L * 15, turn: 6, ft: 0, score: 150 });
+    Object.assign(e, { r: 15, hp: dartHp(L), spd: enemyMax(), acc: dartAccel(L), turn: 6, ft: 0, score: 150 });
   if (type === 'bomber')
     Object.assign(e, {
       r: 27,

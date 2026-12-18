@@ -230,6 +230,18 @@ describe('enemies', () => {
   });
 });
 
+describe('enemy acceleration', () => {
+  it('stops growing after level 13', () => {
+    expect(R.ACCEL_LEVEL_CAP).toBe(13);
+    expect(R.droneAccel(1)).toBe(345);
+    expect(R.dartAccel(1)).toBe(435);
+    for (const L of [13, 16, 30]) {
+      expect(R.droneAccel(L)).toBe(525);
+      expect(R.dartAccel(L)).toBe(615);
+    }
+  });
+});
+
 describe('enemy shooting', () => {
   it('stops getting faster after level 13', () => {
     expect(R.FIRE_LEVEL_CAP).toBe(13);
