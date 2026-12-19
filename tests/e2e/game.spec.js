@@ -34,7 +34,7 @@ test.describe('Bauble rescue', () => {
         continues: b.G.continues,
       };
     });
-    expect(s).toEqual({ level: 1, baubles: 1, gens: 3, shield: 6, novas: 3, continues: 3 });
+    expect(s).toEqual({ level: 1, baubles: 1, gens: 3, shield: 3, novas: 3, continues: 3 });
     await page.waitForTimeout(1000);
     expect(errors).toEqual([]);
   });
@@ -234,14 +234,14 @@ test.describe('Bauble rescue', () => {
       b.enemyShotTest(b.P.x - 60, b.P.y, 0, 400);
     });
     await expect.poll(() => game(page, () => window.__bauble.P.weapon)).toBeNull();
-    expect(await game(page, () => window.__bauble.P.shield)).toBe(6);
+    expect(await game(page, () => window.__bauble.P.shield)).toBe(3);
     // without a power-up the next hit takes a shield point
     await game(page, () => {
       const b = window.__bauble;
       b.P.inv = 0;
       b.enemyShotTest(b.P.x - 60, b.P.y, 0, 400);
     });
-    await expect.poll(() => game(page, () => window.__bauble.P.shield)).toBe(5);
+    await expect.poll(() => game(page, () => window.__bauble.P.shield)).toBe(2);
     expect(errors).toEqual([]);
   });
 
@@ -308,6 +308,6 @@ test.describe('Bauble rescue', () => {
     await page.locator('#contBtn').click();
     await expect
       .poll(() => game(page, () => [window.__bauble.G.state, window.__bauble.G.continues, window.__bauble.P.shield]))
-      .toEqual(['play', 2, 6]);
+      .toEqual(['play', 2, 3]);
   });
 });

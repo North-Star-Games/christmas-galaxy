@@ -37,6 +37,22 @@ describe('progression', () => {
     expect(R.earnsNova(0)).toBe(false);
   });
 
+  it('caps shield points and star novas by tree row: 3 on rows 1-2, 4 on rows 3-4, 6 on rows 5-6', () => {
+    const caps = [1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30];
+    const want = [3, 3, 3, 3, 4, 4, 4, 4, 6, 6, 6];
+    expect(caps.map(R.maxShield)).toEqual(want);
+    expect(caps.map(R.maxNovas)).toEqual(want);
+    expect(Math.max(...levels.map(R.maxShield))).toBe(R.MAX_SHIELD);
+    expect(R.STARTING_NOVAS).toBeLessThanOrEqual(R.maxNovas(1));
+  });
+
+  it('gains star novas up to the maximum only', () => {
+    expect(R.gainNovas(2)).toBe(3);
+    expect(R.gainNovas(3)).toBe(3);
+    expect(R.gainNovas(3, 1, R.maxNovas(16))).toBe(4);
+    expect(R.gainNovas(4, 1, R.maxNovas(16))).toBe(4);
+  });
+
   it('gains shield points up to the maximum only', () => {
     expect(R.gainShield(3)).toBe(4);
     expect(R.gainShield(6)).toBe(6);
