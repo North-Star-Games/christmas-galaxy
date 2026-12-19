@@ -97,6 +97,10 @@ and its tests together, and update this page.
   1.91× from level 13), drone bullets 235 + 10 × level (365 from level 13), bomber bullets 190 + 6 × level (268 from
   level 13) and 5 + level / 2 bullets per bomber spread (11 from level 13). Drones fire bursts of 1, 2 from level 4
   and 3 from level 8.
+- **Bombers shoot at once** (S, 2026-12-19): a bomber fires its first spread the moment it is in view with a clear
+  line of fire, at any distance (`BOMBER_FIRST_SHOT` = 0), then every 2.8 to 3.6 s divided by the fire rate. Drones
+  wait 1.5 to 2.6 s after arriving and shoot only within 650 of the rocket (`DRONE_FIRE_RANGE`). After an enemy
+  regains a line of fire it waits at least 0.4 s before its next shot (never before a bomber's first).
 - The AI takes up firing positions and leads its shots (predictive aim), but early levels stay manageable; sharpness
   ramps from level 1 to level 9.
 - **Cover:** the baubles, their force fields, the generators (and their shield bubbles) and the shield generators block enemy shots and charging darts (darts crash).

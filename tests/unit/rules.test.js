@@ -303,6 +303,14 @@ describe('enemy shooting', () => {
     expect(R.droneShotSpeed(1)).toBe(245);
     expect(R.bomberSpread(1)).toBe(5);
   });
+
+  it('lets bombers fire the moment they are in view, at any distance; drones only within range', () => {
+    expect(R.BOMBER_FIRST_SHOT).toBe(0);
+    for (const d of [100, 649, 650, 1200, 3000]) expect(R.inFireRange('bomber', d)).toBe(true);
+    expect(R.DRONE_FIRE_RANGE).toBe(650);
+    expect(R.inFireRange('drone', 649)).toBe(true);
+    expect(R.inFireRange('drone', 650)).toBe(false);
+  });
 });
 
 describe('player aim assist', () => {

@@ -69,6 +69,8 @@ import {
   droneShotSpeed,
   bomberShotSpeed,
   bomberSpread,
+  BOMBER_FIRST_SHOT,
+  inFireRange,
   spawnableEnemies,
   assistedAim,
 } from './game/rules.js';
@@ -1335,7 +1337,7 @@ function spawnEnemy(type, s, at) {
       acc: 140,
       turn: 2,
       pref: rand(360, 430),
-      ft: rand(2, 3),
+      ft: BOMBER_FIRST_SHOT,
       score: 400,
       orb: pick([-1, 1]),
     });
@@ -2012,7 +2014,9 @@ function updateEnemies(dt) {
       if (los && Math.random() < dt * 0.12) e.orb = -e.orb;
       e.a = Math.atan2(ny, nx);
       e.ft -= dt;
-      if (los && d < 650 && onScreen(e.x, e.y)) {
+      // a bomber counts as in view as soon as its centre is (it arrives at the fringe of the view, 30 px in at least)
+      const bomber = e.type === 'bomber';
+      if (los && inFireRange(e.type, d) && onScreen(e.x, e.y, bomber ? 0 : 30)) {
         if (e.type === 'drone' && e.ft <= 0) {
           const bs = droneShotSpeed(L),
             burst = L >= 8 ? 3 : L >= 4 ? 2 : 1;
@@ -2032,8 +2036,10 @@ function updateEnemies(dt) {
             n = bomberSpread(L);
           for (let i = 0; i < n; i++) enemyShot(e.x, e.y, a + (i - (n - 1) / 2) * 0.2, bs, COL.orange, 9, e.vx, e.vy);
           SFX.eshot();
+          e.fired = true;
         }
-      } else if (e.ft < 0.4) e.ft = 0.4;
+        // regaining a line of fire gives the rocket a moment before the next shot, but never before a bomber's first
+      } else if (e.ft < 0.4 && (!bomber || e.fired)) e.ft = 0.4;
     } else if (e.type === 'dart') {
       if (e.mode === 'seek') {
         wx = nx * e.spd;
@@ -4432,7 +4438,7 @@ window.__bauble = {
     cam: [Math.round(cam.x), Math.round(cam.y)],
     BASE,
   }),
-  spawnTest: (t) => spawnEnemy(t, ST(), { x: P.x + rand(-500, 500), y: P.y + rand(-300, 300) }),
+  spawnTest: (t, at) => spawnEnemy(t, ST(), at || { x: P.x + rand(-500, 500), y: P.y + rand(-300, 300) }),
   ebCount: () => eb.length,
   view: () => ({ W, H }),
   get Z() {
