@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openGame, game, startLevel1 } from './helpers.js';
 
-test('each bauble counts down 10 s per generator; at 0 a bomber arrives and enemies come twice as often', async ({
+test('each bauble counts down 10 s (level 1) to 5 s (level 30) per generator; at 0 a bomber arrives and enemies come twice as often', async ({
   page,
 }) => {
   test.setTimeout(30_000);
@@ -11,17 +11,19 @@ test('each bauble counts down 10 s per generator; at 0 a bomber arrives and enem
   expect(await game(page, () => window.__bauble.stations[0].clock)).toBe(30);
   await startLevel1(page);
 
-  // level 9: 4 generators and 3 shield generators on each of its two baubles, so 70 s each
+  // level 9: 4 generators and 3 shield generators on each of its two baubles, at 10 - 8 x 5/29 s each: about 60.3 s
   const start = await game(page, () => {
     const b = window.__bauble;
     b.startLevel(9);
     b.P.inv = 999;
     return b.stations.map((s) => s.clock);
   });
-  expect(start).toEqual([70, 70]);
-  await expect.poll(() => game(page, () => window.__bauble.stations[0].clock)).toBeLessThan(69.9);
+  const full = 7 * (10 - (8 * 5) / 29);
+  expect(start).toHaveLength(2);
+  for (const clock of start) expect(clock).toBeCloseTo(full, 6);
+  await expect.poll(() => game(page, () => window.__bauble.stations[0].clock)).toBeLessThan(full - 0.1);
   // only the bauble being fought at counts down
-  expect(await game(page, () => window.__bauble.stations[1].clock)).toBe(70);
+  expect(await game(page, () => window.__bauble.stations[1].clock)).toBeCloseTo(full, 6);
 
   // with the tree row's cap of two already full and a bomber about, time runs out
   await game(page, () => {

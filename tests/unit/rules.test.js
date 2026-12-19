@@ -201,16 +201,32 @@ describe('enemies', () => {
     expect(R.spawnInterval(16)).toBeCloseTo(4 - 30 / 29);
   });
 
-  it('gives every bauble a countdown of 10 s per generator, main and shield generators alike', () => {
-    expect(R.COUNTDOWN_PER_GENERATOR).toBe(10);
+  it('gives every bauble a countdown per generator, main and shield generators alike, of 10 s on level 1 to 5 s on level 30', () => {
+    expect(R.COUNTDOWN_PER_GENERATOR_START).toBe(10);
+    expect(R.COUNTDOWN_PER_GENERATOR_END).toBe(5);
+    expect(R.countdownPerGenerator(1)).toBe(10);
+    expect(R.countdownPerGenerator(30)).toBeCloseTo(5, 10);
+    // every level is exactly one step shorter than the one before it
+    for (let L = 2; L <= R.TREE_SLOTS; L++) {
+      expect(R.countdownPerGenerator(L - 1) - R.countdownPerGenerator(L)).toBeCloseTo(5 / 29, 10);
+    }
     // 3 generators on row 1; 4 + 1 x 3 on row 2; 5 + 2 x 3; 6 + 3 x 3; 7 + 4 x 3; 8 + 5 x 3 on the topper
-    expect([1, 8, 9, 15, 16, 22, 27, 30].map((L) => R.baubleCountdown(L, 0))).toEqual([
-      30, 30, 70, 70, 110, 150, 190, 230,
-    ]);
+    const totals = [1, 8, 9, 15, 16, 22, 27, 30].map((L) => R.baubleCountdown(L, 0));
+    [
+      30,
+      3 * (10 - 35 / 29),
+      7 * (10 - 40 / 29),
+      7 * (10 - 70 / 29),
+      11 * (10 - 75 / 29),
+      15 * (10 - 105 / 29),
+      19 * (10 - 130 / 29),
+      115,
+    ].forEach((want, k) => expect(totals[k]).toBeCloseTo(want, 10));
     for (const L of levels)
       for (let i = 0; i < R.baubleCount(L); i++)
-        expect(R.baubleCountdown(L, i)).toBe(
-          10 * (R.generatorCount(L, i) + R.guardedCount(L, i) * R.WARDS_PER_GENERATOR),
+        expect(R.baubleCountdown(L, i)).toBeCloseTo(
+          R.countdownPerGenerator(L) * (R.generatorCount(L, i) + R.guardedCount(L, i) * R.WARDS_PER_GENERATOR),
+          10,
         );
   });
 

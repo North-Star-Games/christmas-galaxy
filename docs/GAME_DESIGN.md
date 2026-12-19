@@ -61,9 +61,13 @@ and its tests together, and update this page.
   inside the player's view, near the edge of the screen (5% of the shorter side in, 30 to 60 pixels), at a fringe spot
   at least 90% as far from the rocket as the farthest one (`SPAWN_FAR_SHARE`), clear of the force field and
   generators. Enemies no longer spawn on a timer at the arena's edge.
-- **Bauble countdown** (S, 2026-12-19): every bauble has a countdown of 10 s for each of its generators, main and
-  shield generators alike (`COUNTDOWN_PER_GENERATOR`): 30 s on levels 1-8, 70 s on 9-15 (4 + 3), 110 s on 16-21,
-  150 s on 22-26, 190 s on 27-29 and 230 s on level 30. It shows on the bauble and under the generator diamonds in
+- **Bauble countdown** (S, 2026-12-19): every bauble has a countdown of a few seconds for each of its generators,
+  main and shield generators alike. The seconds per generator fall linearly with the level (S, 2026-12-19), from 10 s
+  on level 1 to 5 s on level 30 (`COUNTDOWN_PER_GENERATOR_START`/`_END`), 5/29 s (about 0.17 s) less each level:
+  about 8.79 s on level 8, 8.62 s on level 9, 7.41 s on level 16 and 6.38 s on level 22. With 3 generators on levels
+  1-8, 7 on 9-15 (4 + 3), 11 on 16-21, 15 on 22-26, 19 on 27-29 and 23 on level 30, a bauble's countdown is 30 s on
+  level 1, about 26 s on level 8, 60 s on level 9, 53 s on level 15, 82 s on level 16, 96 s on level 22, 105 s on
+  level 27 and 115 s on level 30 (not rounded; the display rounds up to whole seconds). It shows on the bauble and under the generator diamonds in
   the HUD (orange and ticking in the last 10 s), and only the bauble being fought at counts down (not during the
   starwind, a pause or the menu). When it runs out, that bauble's base spawn interval halves
   (`OVERTIME_INTERVAL_MULT` = 0.5; the multipliers below still apply, and the time already waited is kept) until it
