@@ -196,6 +196,27 @@ export const spawnInterval = (L) =>
   SPAWN_INTERVAL_START -
   ((clamp(L, 1, TREE_SLOTS) - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_END)) / (TREE_SLOTS - 1);
 
+/**
+ * Bauble countdown (S, 2026-12-19): every bauble gets 10 s for each of its generators, main and shield generators
+ * alike, counted down while the rocket fights at that bauble. Once it runs out, that bauble's base spawn interval is
+ * halved (OVERTIME_INTERVAL_MULT) until it is freed; the next bauble starts a fresh countdown at the full interval.
+ */
+export const COUNTDOWN_PER_GENERATOR = 10;
+export const OVERTIME_INTERVAL_MULT = 0.5;
+
+/** Seconds on the countdown of bauble i of level L: 10 s per main generator and per shield generator. */
+export const baubleCountdown = (L, i) =>
+  COUNTDOWN_PER_GENERATOR * (generatorCount(L, i) + guardedCount(L, i) * WARDS_PER_GENERATOR);
+
+/** Base spawn interval at a bauble on level L, halved once its countdown has run out. */
+export const baubleSpawnInterval = (L, timeUp = false) => spawnInterval(L) * (timeUp ? OVERTIME_INTERVAL_MULT : 1);
+
+/** Countdown shown as m:ss, rounded up so it reads 0:00 only once time is up. */
+export const formatCountdown = (sec) => {
+  const s = Math.max(0, Math.ceil(sec - 1e-9));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
 /** An enemy out of view for this fraction of the spawn interval leaves and counts as missing. */
 export const OUT_OF_VIEW_GAPS = 1;
 

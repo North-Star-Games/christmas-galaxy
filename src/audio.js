@@ -199,6 +199,15 @@ export const SFX = {
     tone('sine', 220, 30, 1.3, 0.35);
     [0, 7, 12, 19].forEach((s2, i) => bell(392 * 2 ** (s2 / 12), 0.05 + i * 0.04, 0.08));
   },
+  // a bauble's countdown ran out: two falling warning tones
+  timeUp() {
+    tone('square', 880, 620, 0.16, 0.05);
+    tone('square', 660, 440, 0.22, 0.05, 0.2);
+  },
+  // the last seconds of a bauble's countdown
+  tick() {
+    tone('triangle', 1600, 1500, 0.04, 0.03);
+  },
   die() {
     noise(1.2, 0.4, 3000, 50);
     tone('sawtooth', 300, 30, 1, 0.15);
