@@ -10,8 +10,8 @@ export const TREE_ROWS = [8, 7, 6, 5, 3, 1]; // slots per tree row, filled from 
 export const ROW_ENDS = TREE_ROWS.slice(0, -1).reduce((ends, n) => [...ends, (ends.at(-1) ?? 0) + n], []);
 
 export const STARTING_CONTINUES = 3;
-export const STARTING_NOVAS = 3;
-export const BAUBLES_PER_NOVA = 3;
+export const STARTING_NOVAS = 1; // the first section's nova cap
+export const BAUBLES_PER_NOVA = 1;
 export const MAX_SHIELD = 6; // the highest per-level cap (maxShield)
 export const HIT_INVINCIBILITY = 1.1; // seconds; a star nova grants the same
 
@@ -21,10 +21,12 @@ export const rowOf = (L) => ROW_ENDS.filter((end) => L > end).length;
 /** The tree is drawn as three green tiers of two rows each: levels 1-15, 16-26 and 27-30. */
 export const tierOf = (L) => Math.floor(rowOf(L) / 2);
 
-/** Most shield points and star novas the rocket can hold in level L: 3 on tree rows 1-2, 4 on rows 3-4, 6 above. */
-export const TIER_CAPS = [3, 4, 6];
-export const maxShield = (L) => TIER_CAPS[tierOf(L)];
-export const maxNovas = (L) => TIER_CAPS[tierOf(L)];
+/** Most shield points the rocket can hold in level L, by tree section: 3 on the bottom one, 4 in the middle, 6 at the top. */
+export const SHIELD_CAPS = [3, 4, 6];
+export const maxShield = (L) => SHIELD_CAPS[tierOf(L)];
+/** Most star novas the rocket can hold in level L, by tree section: 1 on the bottom one, 2 in the middle, 3 at the top. */
+export const NOVA_CAPS = [1, 2, 3];
+export const maxNovas = (L) => NOVA_CAPS[tierOf(L)];
 
 /** Baubles to free in level L: one on the bottom tree row, one more on each row above it. */
 export const baubleCount = (L) => 1 + rowOf(L);
@@ -37,7 +39,7 @@ export const isRowEnd = (L) => ROW_ENDS.includes(L);
 /** Checkpoint earned by finishing level L (the next row's first level), or null. */
 export const checkpointAfter = (L) => (isRowEnd(L) ? L + 1 : null);
 
-/** True when freeing the bauble that brings the game total to freedTotal earns a star nova. */
+/** True when freeing the bauble that brings the game total to freedTotal earns a star nova (every bauble does). */
 export const earnsNova = (freedTotal) => freedTotal > 0 && freedTotal % BAUBLES_PER_NOVA === 0;
 
 /** Star novas after gaining n, capped at the maximum. */

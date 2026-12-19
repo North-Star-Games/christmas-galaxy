@@ -25,32 +25,37 @@ describe('progression', () => {
     expect(levels.filter(R.addsBauble)).toEqual([9, 16, 22, 27, 30]);
   });
 
-  it('starts with 3 continues, 3 star novas and a 6-point shield', () => {
+  it('starts with 3 continues, 1 star nova and a 6-point shield', () => {
     expect(R.STARTING_CONTINUES).toBe(3);
-    expect(R.STARTING_NOVAS).toBe(3);
+    expect(R.STARTING_NOVAS).toBe(1);
     expect(R.MAX_SHIELD).toBe(6);
     expect(R.HIT_INVINCIBILITY).toBe(1.1);
   });
 
-  it('earns a star nova for every third bauble freed in the game', () => {
-    expect([1, 2, 3, 4, 5, 6, 9].map(R.earnsNova)).toEqual([false, false, true, false, false, true, true]);
+  it('earns a star nova for every bauble freed in the game', () => {
+    expect([1, 2, 3, 4, 5, 6, 9].map(R.earnsNova)).toEqual(Array(7).fill(true));
     expect(R.earnsNova(0)).toBe(false);
   });
 
-  it('caps shield points and star novas by tree row: 3 on rows 1-2, 4 on rows 3-4, 6 on rows 5-6', () => {
+  it('caps shield points by tree section: 3 on the bottom one, 4 in the middle, 6 at the top', () => {
     const caps = [1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30];
-    const want = [3, 3, 3, 3, 4, 4, 4, 4, 6, 6, 6];
-    expect(caps.map(R.maxShield)).toEqual(want);
-    expect(caps.map(R.maxNovas)).toEqual(want);
+    expect(caps.map(R.maxShield)).toEqual([3, 3, 3, 3, 4, 4, 4, 4, 6, 6, 6]);
     expect(Math.max(...levels.map(R.maxShield))).toBe(R.MAX_SHIELD);
-    expect(R.STARTING_NOVAS).toBeLessThanOrEqual(R.maxNovas(1));
+  });
+
+  it('caps star novas by tree section: 1 on the bottom one, 2 in the middle, 3 at the top', () => {
+    const caps = [1, 8, 9, 15, 16, 21, 22, 26, 27, 29, 30];
+    expect(caps.map(R.maxNovas)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3]);
+    expect(R.STARTING_NOVAS).toBe(R.maxNovas(1));
   });
 
   it('gains star novas up to the maximum only', () => {
-    expect(R.gainNovas(2)).toBe(3);
-    expect(R.gainNovas(3)).toBe(3);
-    expect(R.gainNovas(3, 1, R.maxNovas(16))).toBe(4);
-    expect(R.gainNovas(4, 1, R.maxNovas(16))).toBe(4);
+    expect(R.gainNovas(0)).toBe(1);
+    expect(R.gainNovas(1)).toBe(1);
+    expect(R.gainNovas(1, 1, R.maxNovas(16))).toBe(2);
+    expect(R.gainNovas(2, 1, R.maxNovas(16))).toBe(2);
+    expect(R.gainNovas(2, 1, R.maxNovas(27))).toBe(3);
+    expect(R.gainNovas(3, 1, R.maxNovas(30))).toBe(3);
   });
 
   it('gains shield points up to the maximum only', () => {
