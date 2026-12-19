@@ -51,9 +51,12 @@ and its tests together, and update this page.
 - **Enemies alive at once follow the tree row:** 1 on the first row (levels 1-8), 2 on the second (9-15), 3 on the
   third (16-21), 4 on the fourth (22-26), 5 on the fifth (27-29) and 6 on level 30, the same for every bauble of a
   level. **Normally enemies arrive one at a time** with regular shots (aim assist does not count as homing), laser or
-  spread shot: one spawn interval apart, whatever the cap (S, 2026-12-19: the 1.5x from a cap of 3 is gone). **While the rocket carries homing
-  missiles** the wait is always two intervals (`HOMING_INTERVAL_MULT` = 2) but they top up instead: that long after the cap stops being full, all the missing enemies arrive at once (kept at least 220
-  units apart). Picking up or losing a weapon mid-wait keeps the time already waited. Each enemy warps in right
+  spread shot, and **the wait grows with the enemies alive right now** (S, 2026-12-19): one spawn interval with none
+  alive, 1.5 intervals with one, 2 with two, and so on (`SPAWN_MULT_STEP` = 0.5 more per enemy alive), recomputed
+  whenever that count changes. **While the rocket carries homing missiles** the wait is always two intervals
+  (`HOMING_INTERVAL_MULT` = 2), however many are alive, but they top up instead: that long after the cap stops being
+  full, all the missing enemies arrive at once (kept at least 220 units apart). Picking up or losing a weapon, or an
+  enemy arriving or leaving, mid-wait keeps the time already waited. Each enemy warps in right
   inside the player's view, near the edge of the screen (5% of the shorter side in, 30 to 60 pixels), at a fringe spot
   at least 90% as far from the rocket as the farthest one (`SPAWN_FAR_SHARE`), clear of the force field and
   generators. Enemies no longer spawn on a timer at the arena's edge.
@@ -65,7 +68,9 @@ and its tests together, and update this page.
   0.069 s (2/29 s) shorter each level: about 3.45 s on level 9, 3.17 s on level 13 and 2.97 s on level 16. Every bauble
   of a level uses the same interval and destroying generators does not change it, so it never jumps back up. The clock
   counts from the moment the cap stops being full (later losses do not restart it) and waits while the cap is full,
-  so after an enemy is destroyed the next arrival comes a full wait (one interval, or two with homing missiles) later.
+  so after an enemy is destroyed the next arrival comes a full wait later (1 + 0.5 × the enemies still alive
+  intervals, or two with homing missiles). For example, on level 30 (cap 6, 2 s interval) the sixth enemy comes 5 s
+  after the fifth, and after one of six is destroyed the next comes 7 s later.
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,

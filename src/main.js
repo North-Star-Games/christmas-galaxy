@@ -1866,16 +1866,13 @@ function updateStation(s, dt) {
     }
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
-  // one spawn clock. Enemies arrive one at a time, an interval apart; while the rocket carries
-  // homing missiles the clock runs two intervals from the moment the cap is not full and then tops up at once
+  // one spawn clock. Enemies arrive one at a time, and the wait for the next grows with the enemies alive now
+  // (1x with none, 1.5x with one, 2x with two...); while the rocket carries homing missiles the clock runs two
+  // intervals from the moment the cap is not full and then tops up at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
   const interval = spawnInterval(G.level) * s.gapRoll,
     topUp = P.weapon === 'homing',
-    cap = enemyCap(G.level),
-    gap = interval * spawnIntervalMult(P.weapon);
-  // picking up or losing a weapon mid-wait keeps the time already waited
-  if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
-  s.spawnGap = gap;
+    cap = enemyCap(G.level);
   // an enemy that stays out of view for a whole interval (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing
   for (const e of enemies) {
     if (e.hp <= 0 || e.dieT !== undefined) continue;
@@ -1885,7 +1882,11 @@ function updateStation(s, dt) {
       e.gone = true;
     }
   }
-  const live = enemies.filter((e) => e.hp > 0);
+  const live = enemies.filter((e) => e.hp > 0),
+    gap = interval * spawnIntervalMult(P.weapon, live.length);
+  // picking up or losing a weapon, or an enemy arriving or leaving, mid-wait keeps the time already waited
+  if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
+  s.spawnGap = gap;
   // while the cap is full the clock waits, so the next arrival comes a full gap after the cap stops being full
   if (live.length >= cap) {
     s.spawnT = gap;
@@ -1893,9 +1894,6 @@ function updateStation(s, dt) {
   }
   s.spawnT -= dt;
   if (s.spawnT <= 0 && !nova) {
-    s.gapRoll = rand(0.8, 1.2);
-    s.spawnGap = undefined;
-    s.spawnT = spawnInterval(G.level) * s.gapRoll * spawnIntervalMult(P.weapon);
     let bombers = live.filter((e) => e.type === 'bomber').length,
       drones = live.filter((e) => e.type === 'drone').length;
     const placed = [];
@@ -1907,6 +1905,10 @@ function updateStation(s, dt) {
       placed.push(at);
       spawnEnemy(type, s, at);
     }
+    // the next wait counts the enemies alive now
+    s.gapRoll = rand(0.8, 1.2);
+    s.spawnT = s.spawnGap =
+      spawnInterval(G.level) * s.gapRoll * spawnIntervalMult(P.weapon, live.length + placed.length);
   }
 }
 

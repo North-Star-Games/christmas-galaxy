@@ -131,8 +131,8 @@ export const generatorSpread = (L) => ({
 // ---------- enemies ----------
 /**
  * Enemies alive at once: the tree row the level sits in, so 1 on levels 1-8, 2 on 9-15, 3 on 16-21, 4 on 22-26,
- * 5 on 27-29 and 6 on level 30. A spawn gap (spawnInterval below) after the cap stops being full, the missing
- * enemies all arrive at once, inside the player's view near the edge of the screen.
+ * 5 on 27-29 and 6 on level 30. Below the cap they arrive one at a time (all at once with homing missiles; see
+ * spawnIntervalMult below), inside the player's view near the edge of the screen.
  */
 export const enemyCap = (L) => 1 + rowOf(L);
 
@@ -184,7 +184,7 @@ export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
 /**
  * Spawn interval ramp (seconds; S, 2026-12-19): 4 s on level 1, falling linearly with the level to 2 s on level 30
  * (2/29 s shorter each level). Every bauble of a level uses the same interval, and destroying generators does not change
- * it, so it never jumps back up. Arrivals use it times spawnIntervalMult.
+ * it, so it never jumps back up. Arrivals wait it times spawnIntervalMult.
  */
 export const SPAWN_INTERVAL_START = 4;
 export const SPAWN_INTERVAL_END = 2;
@@ -198,14 +198,17 @@ export const spawnInterval = (L) =>
 export const OUT_OF_VIEW_GAPS = 1;
 
 /**
- * Enemies arrive one at a time, one spawn interval apart, whatever the enemy cap (regular shots, laser or spread shot;
- * aim assist is not homing; S, 2026-12-19: the 1.5x from a cap of 3 is gone). With homing missiles the wait is
- * HOMING_INTERVAL_MULT intervals and the missing enemies all arrive at once.
+ * Normally (regular shots, laser or spread shot; aim assist is not homing) enemies arrive one at a time, and the wait
+ * for the next grows with the enemies alive right now (S, 2026-12-19): one interval for the first, 1.5 for the second,
+ * 2 for the third and so on (SPAWN_MULT_STEP more per enemy alive), recomputed whenever that count changes. With homing
+ * missiles the wait is always HOMING_INTERVAL_MULT intervals and the missing enemies all arrive at once.
  */
+export const SPAWN_MULT_STEP = 0.5;
 export const HOMING_INTERVAL_MULT = 2;
 
-/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots). */
-export const spawnIntervalMult = (weapon) => (weapon === 'homing' ? HOMING_INTERVAL_MULT : 1);
+/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots) and the enemies alive. */
+export const spawnIntervalMult = (weapon, alive = 0) =>
+  weapon === 'homing' ? HOMING_INTERVAL_MULT : 1 + SPAWN_MULT_STEP * Math.max(0, alive);
 
 /** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
 export const FIRE_LEVEL_CAP = 13;
