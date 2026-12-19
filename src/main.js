@@ -64,7 +64,6 @@ import {
   droneShotSpeed,
   bomberShotSpeed,
   bomberSpread,
-  spawnDifficulty,
   spawnableEnemies,
   assistedAim,
 } from './game/rules.js';
@@ -1863,11 +1862,10 @@ function updateStation(s, dt) {
     }
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
-  const diff = spawnDifficulty(G.level, G.si, done);
   // one spawn clock. Enemies arrive one at a time, an interval apart (1.5 from a cap of 3); while the rocket carries
   // homing missiles the clock runs two intervals from the moment the cap is not full and then tops up at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
-  const interval = spawnInterval(diff) * s.gapRoll,
+  const interval = spawnInterval(G.level, G.si) * s.gapRoll,
     topUp = P.weapon === 'homing',
     cap = enemyCap(G.level),
     gap = interval * spawnIntervalMult(P.weapon, cap);
@@ -1893,7 +1891,7 @@ function updateStation(s, dt) {
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
     s.spawnGap = undefined;
-    s.spawnT = spawnInterval(diff) * s.gapRoll * spawnIntervalMult(P.weapon, cap);
+    s.spawnT = spawnInterval(G.level, G.si) * s.gapRoll * spawnIntervalMult(P.weapon, cap);
     let bombers = live.filter((e) => e.type === 'bomber').length,
       drones = live.filter((e) => e.type === 'drone').length;
     const placed = [];

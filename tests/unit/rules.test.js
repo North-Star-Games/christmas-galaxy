@@ -170,37 +170,29 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('shortens the gap between enemies as difficulty rises, from 3.9 seconds', () => {
-    expect(R.spawnInterval(1)).toBeCloseTo(3.9);
-    expect(R.spawnInterval(0)).toBe(3.9);
-    expect(R.spawnInterval(100)).toBe(1.1);
-    expect(R.spawnDifficulty(3, 1, 2)).toBeCloseTo(4.9);
-    expect(R.SPAWN_RAMP_DIFFICULTY).toBeCloseTo(37.7);
-    expect(R.MAX_SPAWN_DIFFICULTY).toBeCloseTo(15.5);
-    expect(R.spawnInterval(10)).toBeLessThan(R.spawnInterval(9));
+  it('counts 81 baubles in the game, in order', () => {
+    expect(R.TOTAL_BAUBLES).toBe(81);
+    expect(R.baubleOrdinal(1, 0)).toBe(0);
+    expect(R.baubleOrdinal(9, 0)).toBe(8);
+    expect(R.baubleOrdinal(9, 1)).toBe(9);
+    expect(R.baubleOrdinal(30, 5)).toBe(80);
   });
 
-  it('stops spawning faster after level 13', () => {
-    expect(R.SPAWN_LEVEL_CAP).toBe(13);
-    const hardest = (L) => {
-      const b = R.baubleCount(L) - 1;
-      return R.spawnInterval(R.spawnDifficulty(L, b, R.generatorCount(L, b) - 1));
-    };
-    expect(R.spawnInterval(R.spawnDifficulty(1, 0, 0))).toBeCloseTo(3.9);
-    for (let L = 2; L <= R.SPAWN_LEVEL_CAP; L++) expect(hardest(L)).toBeLessThan(hardest(L - 1));
-    expect(hardest(13)).toBeCloseTo(2.79, 2);
-    expect(R.spawnInterval(R.spawnDifficulty(13, 0, 0))).toBeCloseTo(2.98, 2);
-    // every moment of levels 14-30 spawns like the same moment of level 13, and never faster than its hardest
-    for (let L = R.SPAWN_LEVEL_CAP + 1; L <= R.TREE_SLOTS; L++) {
-      expect(R.spawnDifficulty(L, 0, 0)).toBe(R.spawnDifficulty(13, 0, 0));
-      expect(R.spawnDifficulty(L, 1, 3)).toBe(R.spawnDifficulty(13, 1, 3));
+  it('shortens the gap between enemies linearly from 4 s at the first bauble to 2 s at the last', () => {
+    expect(R.spawnInterval(1, 0)).toBe(4);
+    expect(R.spawnInterval(30, R.baubleCount(30) - 1)).toBeCloseTo(2);
+    // every bauble is exactly one step shorter than the one before it, across level boundaries too
+    const step = 2 / (R.TOTAL_BAUBLES - 1);
+    let prev = null;
+    for (let L = 1; L <= R.TREE_SLOTS; L++) {
       for (let b = 0; b < R.baubleCount(L); b++) {
-        for (let g = 0; g < R.generatorCount(L, b); g++) {
-          expect(R.spawnDifficulty(L, b, g)).toBeLessThanOrEqual(R.MAX_SPAWN_DIFFICULTY);
-        }
+        const t = R.spawnInterval(L, b);
+        if (prev !== null) expect(prev - t).toBeCloseTo(step, 10);
+        prev = t;
       }
-      expect(hardest(L)).toBeCloseTo(hardest(13));
     }
+    expect(R.spawnInterval(13, 0)).toBeCloseTo(3.6);
+    expect(R.spawnInterval(30, 0)).toBeCloseTo(2.125);
   });
 
   it('unlocks darts on level 2 and bombers on level 3', () => {
