@@ -54,16 +54,16 @@ and its tests together, and update this page.
   inside the player's view, near the edge of the screen (5% of the shorter side in, 30 to 60 pixels), at a fringe spot
   at least 90% as far from the rocket as the farthest one (`SPAWN_FAR_SHARE`), clear of the force field and
   generators. Enemies no longer spawn on a timer at the arena's edge.
-- **Escaping an enemy:** an enemy that stays out of view for one spawn interval (`OUT_OF_VIEW_GAPS` = 1, about 3.9 s
+- **Escaping an enemy:** an enemy that stays out of view for one spawn interval (`OUT_OF_VIEW_GAPS` = 1, about 4 s
   on level 1, never doubled) leaves quietly, with no score, and counts as missing from then on, like a destroyed one.
 - **Only one bomber at a time**, anywhere in the game (they are the strongest enemy), and **at most two drones at a
   time** (S, 2026-12-18: three is too much). Darts have no limit of their own beyond the cap.
-- **Spawn interval:** 3.9 s at the start of level 1 (±20%), shrinking steadily with the level, the bauble of the level
-  and the generators already destroyed, down to 2.98 s at the start of level 13 and 2.79 s on its last bauble with one
-  generator left. The clock counts from the moment the cap stops being full (later losses do not restart it) and waits
-  while the cap is full, so after an enemy is destroyed the next arrival comes a full wait (one, 1.5 or two intervals, above) later. The interval
-  stops growing shorter after level 13: levels 14-30 use level 13's (further baubles and generators count as level
-  13's last ones).
+- **Spawn interval** (S, 2026-12-19): 4 s at the game's first bauble (level 1, ±20%), falling linearly with every
+  bauble to 2 s at the last bauble of level 30 (81 baubles, 0.025 s shorter each). It depends only on which bauble the
+  rocket is at, so it never jumps back up from one bauble or level to the next and stays the same while a bauble's
+  generators fall: about 3.8 s on level 9, 3.6 s on level 13, 3.45 s on level 16 and 2.125 to 2 s on level 30. The
+  clock counts from the moment the cap stops being full (later losses do not restart it) and waits while the cap is
+  full, so after an enemy is destroyed the next arrival comes a full wait (one, 1.5 or two intervals, above) later.
 - Types: purple **drones** (slow followers, about 175), green **darts** (cruise about 250, charge fast at 650 on level 1,
   +20 per level, capped at 810 from level 9),
   **bombers** (slow, about 80 to 105, heavy). All get slightly faster with the level. Darts appear from level 2,

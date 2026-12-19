@@ -134,9 +134,6 @@ export const MAX_BOMBERS = 1;
 /** Drones alive at once: two at most (S found three "too crazy"); darts have no limit of their own. */
 export const MAX_DRONES = 2;
 
-/** The spawn gap shrinks with the level only up to level 13, like hit points: levels 14-30 spawn like level 13. */
-export const SPAWN_LEVEL_CAP = 13;
-
 /**
  * A point on the edge of the screen, inset from it: t in [0, 1) walks once around the inset rectangle of a w x h
  * screen. Enemies spawn at such points, so they appear in view but at its fringe, away from the rocket.
@@ -176,46 +173,32 @@ export const dartAccel = (L) => 420 + Math.min(L, ACCEL_LEVEL_CAP) * 15;
 export const DART_CHARGE_MAX = 810;
 export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
 
-const rawSpawnDifficulty = (L, baubleIndex, generatorsDown) => L + baubleIndex * 0.7 + generatorsDown * 0.6;
-/** The difficulty of level L's hardest moment: its last bauble with only its last generator left. */
-const hardestSpawnDifficulty = (L) => {
-  const b = baubleCount(L) - 1;
-  return rawSpawnDifficulty(L, b, generatorCount(L, b) - 1);
+/** Baubles in the whole game (levels 1-30): 81. */
+export const TOTAL_BAUBLES = Array.from({ length: TREE_SLOTS }, (_, i) => baubleCount(i + 1)).reduce(
+  (a, b) => a + b,
+  0,
+);
+
+/** Position of bauble i (0-based) of level L among all the game's baubles, 0 for the first, TOTAL_BAUBLES - 1 for the last. */
+export const baubleOrdinal = (L, i) => {
+  let n = 0;
+  for (let l = 1; l < L; l++) n += baubleCount(l);
+  return n + i;
 };
 
 /**
- * Spawn difficulty: rises with the level, the bauble index and the generators already destroyed. From level 14 on it
- * is level 13's: the level counts as 13 and the bauble index and generators down stop at level 13's last ones.
+ * Spawn interval ramp (seconds; S, 2026-12-19): 4 s at the game's first bauble (level 1), falling linearly with every
+ * bauble to 2 s at the last bauble of level 30. It depends only on the bauble, so it never jumps back up from one bauble
+ * or level to the next, and it stays the same while a bauble's generators fall. Arrivals use it times spawnIntervalMult.
  */
-export const spawnDifficulty = (L, baubleIndex, generatorsDown) => {
-  if (L <= SPAWN_LEVEL_CAP) return rawSpawnDifficulty(L, baubleIndex, generatorsDown);
-  const lastBauble = baubleCount(SPAWN_LEVEL_CAP) - 1;
-  return rawSpawnDifficulty(
-    SPAWN_LEVEL_CAP,
-    Math.min(baubleIndex, lastBauble),
-    Math.min(generatorsDown, generatorCount(SPAWN_LEVEL_CAP, lastBauble) - 1),
-  );
-};
+export const SPAWN_INTERVAL_START = 4;
+export const SPAWN_INTERVAL_END = 2;
 
-/** Highest difficulty in the game: level 13's last bauble with only its last generator left (15.5). */
-export const MAX_SPAWN_DIFFICULTY = hardestSpawnDifficulty(SPAWN_LEVEL_CAP);
-
-/**
- * Spawn interval ramp (seconds): 3.9 at difficulty 1 (the start of level 1), falling linearly to 1.1 at difficulty
- * 37.7, where level 30's hardest moment used to be. Since the cap the game never gets past 15.5, so the fastest
- * interval is about 2.79 s and the 1.1 s end of the ramp is never reached. Arrivals use it times spawnIntervalMult.
- */
-export const SPAWN_INTERVAL_START = 3.9;
-export const SPAWN_INTERVAL_FLOOR = 1.1;
-export const SPAWN_RAMP_DIFFICULTY = hardestSpawnDifficulty(TREE_SLOTS);
-
-/** Spawn interval (before the random +-20%): 3.9 s on level 1, 2.79 s at least. */
-export const spawnInterval = (diff) =>
-  clamp(
-    SPAWN_INTERVAL_START - ((diff - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_FLOOR)) / (SPAWN_RAMP_DIFFICULTY - 1),
-    SPAWN_INTERVAL_FLOOR,
-    SPAWN_INTERVAL_START,
-  );
+/** Spawn interval (before the random +-20%) at bauble i (0-based) of level L: 4 s at the first, 2 s at the last. */
+export const spawnInterval = (L, i) =>
+  SPAWN_INTERVAL_START -
+  (clamp(baubleOrdinal(L, i), 0, TOTAL_BAUBLES - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_END)) /
+    (TOTAL_BAUBLES - 1);
 
 /** An enemy out of view for this fraction of the spawn interval leaves and counts as missing. */
 export const OUT_OF_VIEW_GAPS = 1;
