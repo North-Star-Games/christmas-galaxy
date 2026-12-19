@@ -197,16 +197,24 @@ export const spawnInterval = (L) =>
   ((clamp(L, 1, TREE_SLOTS) - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_END)) / (TREE_SLOTS - 1);
 
 /**
- * Bauble countdown (S, 2026-12-19): every bauble gets 10 s for each of its generators, main and shield generators
- * alike, counted down while the rocket fights at that bauble. Once it runs out, that bauble's base spawn interval is
- * halved (OVERTIME_INTERVAL_MULT) until it is freed; the next bauble starts a fresh countdown at the full interval.
+ * Bauble countdown (S, 2026-12-19): every bauble gets a number of seconds for each of its generators, main and shield
+ * generators alike, counted down while the rocket fights at that bauble. The seconds per generator fall linearly with
+ * the level, from 10 s on level 1 to 5 s on level 30 (S, 2026-12-19). Once it runs out, that bauble's base spawn
+ * interval is halved (OVERTIME_INTERVAL_MULT) until it is freed; the next bauble starts a fresh countdown at the full
+ * interval.
  */
-export const COUNTDOWN_PER_GENERATOR = 10;
+export const COUNTDOWN_PER_GENERATOR_START = 10;
+export const COUNTDOWN_PER_GENERATOR_END = 5;
 export const OVERTIME_INTERVAL_MULT = 0.5;
 
-/** Seconds on the countdown of bauble i of level L: 10 s per main generator and per shield generator. */
+/** Countdown seconds per generator on level L: 10 s on level 1, 5 s on level 30, linear in between. */
+export const countdownPerGenerator = (L) =>
+  COUNTDOWN_PER_GENERATOR_START -
+  ((clamp(L, 1, TREE_SLOTS) - 1) * (COUNTDOWN_PER_GENERATOR_START - COUNTDOWN_PER_GENERATOR_END)) / (TREE_SLOTS - 1);
+
+/** Seconds on the countdown of bauble i of level L: countdownPerGenerator(L) per main and per shield generator. */
 export const baubleCountdown = (L, i) =>
-  COUNTDOWN_PER_GENERATOR * (generatorCount(L, i) + guardedCount(L, i) * WARDS_PER_GENERATOR);
+  countdownPerGenerator(L) * (generatorCount(L, i) + guardedCount(L, i) * WARDS_PER_GENERATOR);
 
 /** Base spawn interval at a bauble on level L, halved once its countdown has run out. */
 export const baubleSpawnInterval = (L, timeUp = false) => spawnInterval(L) * (timeUp ? OVERTIME_INTERVAL_MULT : 1);

@@ -806,7 +806,7 @@ function makeStation(x, y, i, L, rr) {
     hue,
     sprite: makeBall(hue, look.pat),
     spawnT: 2.5,
-    // 10 s per generator, main and shield generators alike; when it runs out, enemies come twice as often here
+    // 10 s (level 1) to 5 s (level 30) per generator, main and shield generators alike; when it runs out, enemies come twice as often here
     clock: baubleCountdown(L, i),
     clock0: baubleCountdown(L, i),
     timeUp: false,
