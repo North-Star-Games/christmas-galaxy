@@ -245,9 +245,12 @@ describe('enemy shooting', () => {
     expect(R.FIRE_LEVEL_CAP).toBe(13);
     expect(R.OUT_OF_VIEW_GAPS).toBe(1);
     expect(R.HOMING_INTERVAL_MULT).toBe(2);
-    // regular shots (aim assist is not homing), laser and spread: 1x whatever the enemy cap; homing missiles 2x
-    for (const w of [null, 'laser', 'spread']) expect(R.spawnIntervalMult(w)).toBe(1);
-    expect(R.spawnIntervalMult('homing')).toBe(2);
+    expect(R.SPAWN_MULT_STEP).toBe(0.5);
+    // regular shots (aim assist is not homing), laser and spread: 1x for the first enemy, 1.5x the second, 2x the third...
+    for (const w of [null, 'laser', 'spread'])
+      expect([0, 1, 2, 3, 4, 5].map((n) => R.spawnIntervalMult(w, n))).toEqual([1, 1.5, 2, 2.5, 3, 3.5]);
+    // homing missiles: always 2x, however many are alive
+    for (const n of [0, 1, 2, 5]) expect(R.spawnIntervalMult('homing', n)).toBe(2);
     expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
     expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
     for (const L of [14, 16, 30]) {

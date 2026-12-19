@@ -95,7 +95,9 @@ test.describe('Bauble rescue', () => {
     expect(errors).toEqual([]);
   });
 
-  test('otherwise sends enemies one at a time, a gap apart, up to the tree row cap', async ({ page }) => {
+  test('otherwise sends enemies one at a time, waiting longer the more are alive, up to the tree row cap', async ({
+    page,
+  }) => {
     test.setTimeout(40_000);
     const errors = await openGame(page);
     await startLevel1(page);
@@ -120,6 +122,9 @@ test.describe('Bauble rescue', () => {
     expect(Math.max(...a.map((q) => q.m))).toBe(2); // the second tree row allows two
     expect(a.every((q) => q.m === q.from + 1)).toBe(true); // never two at once
     expect(a.every((q, i) => i === 0 || q.t - a[i - 1].t > 2000)).toBe(true);
+    // the second enemy waits 1.5 intervals (at least 1.5 x 0.8 x 3.45 s on level 9) after the first
+    const second = a.findIndex((q, i) => i > 0 && q.from === 1 && a[i - 1].from === 0);
+    if (second > 0) expect(a[second].t - a[second - 1].t).toBeGreaterThan(4000);
     expect(errors).toEqual([]);
   });
 
