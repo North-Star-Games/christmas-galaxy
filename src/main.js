@@ -57,6 +57,9 @@ import {
   droneSpeed,
   dartChargeSpeed,
   spawnInterval,
+  baubleCountdown,
+  baubleSpawnInterval,
+  formatCountdown,
   enemyFireRate,
   droneAccel,
   dartAccel,
@@ -801,6 +804,10 @@ function makeStation(x, y, i, L, rr) {
     hue,
     sprite: makeBall(hue, look.pat),
     spawnT: 2.5,
+    // 10 s per generator, main and shield generators alike; when it runs out, enemies come twice as often here
+    clock: baubleCountdown(L, i),
+    clock0: baubleCountdown(L, i),
+    timeUp: false,
     bob: rr() * TAU,
   });
 }
@@ -1865,15 +1872,43 @@ function updateStation(s, dt) {
       spawnPowerup(s);
     }
   }
+  // the bauble's countdown: once it runs out, its base spawn interval halves until the bauble is freed (the menu
+  // shows level 1 behind it, where nothing counts down)
+  const playing = G.state === 'play';
+  if (playing && !s.timeUp) {
+    const before = Math.ceil(s.clock);
+    s.clock = Math.max(0, s.clock - dt);
+    if (s.clock <= 0) {
+      s.timeUp = true;
+      s.bomberDue = true;
+      setBanner("Time's up!", 'Enemies now come twice as fast', 2.4);
+      SFX.timeUp();
+    } else if (s.clock <= 10 && Math.ceil(s.clock) < before) SFX.tick();
+  }
+  // ...and one bomber warps in at the fringe of the view right away, whatever else is around (the cap and the
+  // one-bomber limit do not hold it back). A star nova in progress would wipe it, so it comes as soon as that ends
+  if (playing && s.bomberDue && !nova) {
+    s.bomberDue = false;
+    spawnEnemy(
+      'bomber',
+      s,
+      viewSpawnPoint(
+        s,
+        enemies.filter((e) => e.hp > 0),
+      ),
+    );
+  }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
   // one spawn clock. Enemies arrive one at a time, and the wait for the next grows with the enemies alive now
   // (1x with none, 1.5x with one, 2x with two...); while the rocket carries homing missiles the clock runs two
   // intervals from the moment the cap is not full and then tops up at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
   const interval = spawnInterval(G.level) * s.gapRoll,
+    base = baubleSpawnInterval(G.level, s.timeUp) * s.gapRoll,
     topUp = P.weapon === 'homing',
     cap = enemyCap(G.level);
-  // an enemy that stays out of view for a whole interval (OUT_OF_VIEW_GAPS) leaves quietly and counts as missing
+  // an enemy that stays out of view for a whole interval (OUT_OF_VIEW_GAPS, never halved by the countdown) leaves
+  // quietly and counts as missing
   for (const e of enemies) {
     if (e.hp <= 0 || e.dieT !== undefined) continue;
     if (onScreen(e.x, e.y, -e.r)) e.offT = 0;
@@ -1883,8 +1918,9 @@ function updateStation(s, dt) {
     }
   }
   const live = enemies.filter((e) => e.hp > 0),
-    gap = interval * spawnIntervalMult(P.weapon, live.length);
-  // picking up or losing a weapon, or an enemy arriving or leaving, mid-wait keeps the time already waited
+    gap = base * spawnIntervalMult(P.weapon, live.length);
+  // picking up or losing a weapon, an enemy arriving or leaving, or the countdown running out, mid-wait keeps the
+  // time already waited
   if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
   s.spawnGap = gap;
   // while the cap is full the clock waits, so the next arrival comes a full gap after the cap stops being full
@@ -1908,7 +1944,7 @@ function updateStation(s, dt) {
     // the next wait counts the enemies alive now
     s.gapRoll = rand(0.8, 1.2);
     s.spawnT = s.spawnGap =
-      spawnInterval(G.level) * s.gapRoll * spawnIntervalMult(P.weapon, live.length + placed.length);
+      baubleSpawnInterval(G.level, s.timeUp) * s.gapRoll * spawnIntervalMult(P.weapon, live.length + placed.length);
   }
 }
 
@@ -2872,9 +2908,42 @@ function drawStation(s) {
       dg(glow(w.c.glow), x0 + ux * len, y0 + uy * len, 12);
     }
     g.globalCompositeOperation = 'source-over';
+    drawCountdown(s);
   }
   for (const gn of s.gens) if (gn.hp > 0) drawGen(gn);
   for (const w of liveWards(s)) drawWard(w);
+}
+// colour of a bauble's countdown: calm, then pulsing orange in its last 10 s, red once time is up
+function countdownStyle(s) {
+  const pulse = 0.5 + 0.5 * Math.sin(G.t * 8);
+  if (s.timeUp) return { col: '#ff4d6a', a: 0.7 + 0.3 * pulse, k: 1 + 0.06 * pulse };
+  if (s.clock <= 10) return { col: '#ffb24a', a: 0.85 + 0.15 * pulse, k: 1 + 0.04 * pulse };
+  return { col: '#fff6e6', a: 0.9, k: 1 };
+}
+// the countdown sits on the trapped bauble itself; only the bauble being fought at counts down
+function drawCountdown(s) {
+  const st = countdownStyle(s),
+    fs = clamp(s.ballR * 0.42, 26, 76) * st.k;
+  g.save();
+  g.globalAlpha = (s === ST() ? 1 : 0.6) * st.a;
+  g.font = `800 ${fs}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = Math.max(4, fs * 0.14);
+  g.strokeStyle = 'rgba(25,10,60,.85)';
+  const txt = formatCountdown(s.clock);
+  g.strokeText(txt, s.x, s.y);
+  g.fillStyle = st.col;
+  g.fillText(txt, s.x, s.y);
+  if (s.timeUp) {
+    const f2 = fs * 0.34;
+    g.font = `700 ${f2}px ${FONT}`;
+    g.lineWidth = Math.max(3, f2 * 0.2);
+    g.strokeText('enemies ×2', s.x, s.y + fs * 0.72);
+    g.fillText('enemies ×2', s.x, s.y + fs * 0.72);
+  }
+  g.restore();
 }
 // the bubble a generator hides behind while any of its shield generators stands
 function drawBubble(gn) {
@@ -3684,6 +3753,20 @@ function drawHUD() {
         g.fill();
       });
     }
+  }
+  // the bauble's countdown, also on the bauble itself
+  if (s && G.phase === 'fight' && !s.freed) {
+    const st = countdownStyle(s);
+    g.save();
+    g.globalAlpha = st.a;
+    g.font = `700 ${15 * u}px ${FONT}`;
+    g.fillStyle = st.col;
+    g.fillText(
+      s.timeUp ? `Time's up · enemies ×2` : `Time ${formatCountdown(s.clock)}`,
+      cxm,
+      top + (s.wards.length ? 64 : 56) * u,
+    );
+    g.restore();
   }
   // offscreen arrows: everything that can be destroyed now
   if (s && G.phase === 'fight') {

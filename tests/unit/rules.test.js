@@ -201,6 +201,42 @@ describe('enemies', () => {
     expect(R.spawnInterval(16)).toBeCloseTo(4 - 30 / 29);
   });
 
+  it('gives every bauble a countdown of 10 s per generator, main and shield generators alike', () => {
+    expect(R.COUNTDOWN_PER_GENERATOR).toBe(10);
+    // 3 generators on row 1; 4 + 1 x 3 on row 2; 5 + 2 x 3; 6 + 3 x 3; 7 + 4 x 3; 8 + 5 x 3 on the topper
+    expect([1, 8, 9, 15, 16, 22, 27, 30].map((L) => R.baubleCountdown(L, 0))).toEqual([
+      30, 30, 70, 70, 110, 150, 190, 230,
+    ]);
+    for (const L of levels)
+      for (let i = 0; i < R.baubleCount(L); i++)
+        expect(R.baubleCountdown(L, i)).toBe(
+          10 * (R.generatorCount(L, i) + R.guardedCount(L, i) * R.WARDS_PER_GENERATOR),
+        );
+  });
+
+  it('halves the base spawn interval at a bauble once its countdown runs out', () => {
+    expect(R.OVERTIME_INTERVAL_MULT).toBe(0.5);
+    for (const L of levels) {
+      expect(R.baubleSpawnInterval(L)).toBe(R.spawnInterval(L));
+      expect(R.baubleSpawnInterval(L, true)).toBeCloseTo(R.spawnInterval(L) / 2, 10);
+    }
+    expect(R.baubleSpawnInterval(1, true)).toBe(2);
+    expect(R.baubleSpawnInterval(30, true)).toBeCloseTo(1);
+  });
+
+  it('shows the countdown as m:ss, rounded up', () => {
+    expect([230, 70, 30, 10, 9.2, 0.01, 0, -1].map(R.formatCountdown)).toEqual([
+      '3:50',
+      '1:10',
+      '0:30',
+      '0:10',
+      '0:10',
+      '0:01',
+      '0:00',
+      '0:00',
+    ]);
+  });
+
   it('unlocks darts on level 2 and bombers on level 3', () => {
     expect(new Set(R.spawnableEnemies(1, 0))).toEqual(new Set(['drone']));
     expect(new Set(R.spawnableEnemies(1, 1))).toEqual(new Set(['drone', 'dart']));

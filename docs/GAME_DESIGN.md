@@ -61,9 +61,19 @@ and its tests together, and update this page.
   inside the player's view, near the edge of the screen (5% of the shorter side in, 30 to 60 pixels), at a fringe spot
   at least 90% as far from the rocket as the farthest one (`SPAWN_FAR_SHARE`), clear of the force field and
   generators. Enemies no longer spawn on a timer at the arena's edge.
+- **Bauble countdown** (S, 2026-12-19): every bauble has a countdown of 10 s for each of its generators, main and
+  shield generators alike (`COUNTDOWN_PER_GENERATOR`): 30 s on levels 1-8, 70 s on 9-15 (4 + 3), 110 s on 16-21,
+  150 s on 22-26, 190 s on 27-29 and 230 s on level 30. It shows on the bauble and under the generator diamonds in
+  the HUD (orange and ticking in the last 10 s), and only the bauble being fought at counts down (not during the
+  starwind, a pause or the menu). When it runs out, that bauble's base spawn interval halves
+  (`OVERTIME_INTERVAL_MULT` = 0.5; the multipliers below still apply, and the time already waited is kept) until it
+  is freed, and **one bomber warps in right away** at the fringe of the view, whatever else is around: neither the
+  enemy cap nor the one-bomber limit holds it back (a star nova in progress delays it until the nova ends). The
+  next bauble starts a fresh countdown at the full interval. The escape time below is not halved.
 - **Escaping an enemy:** an enemy that stays out of view for one spawn interval (`OUT_OF_VIEW_GAPS` = 1, about 4 s
   on level 1, never doubled) leaves quietly, with no score, and counts as missing from then on, like a destroyed one.
-- **Only one bomber at a time**, anywhere in the game (they are the strongest enemy), and **at most two drones at a
+- **Only one bomber at a time**, anywhere in the game (they are the strongest enemy; the bomber a bauble's countdown
+  sends is the one exception), and **at most two drones at a
   time** (S, 2026-12-18: three is too much). Darts have no limit of their own beyond the cap.
 - **Spawn interval** (S, 2026-12-19): 4 s on level 1 (±20%), falling linearly with the level to 2 s on level 30, about
   0.069 s (2/29 s) shorter each level: about 3.45 s on level 9, 3.17 s on level 13 and 2.97 s on level 16. Every bauble
