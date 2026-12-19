@@ -249,6 +249,15 @@ export const bomberShotSpeed = (L) => 190 + fireLevel(L) * 6;
 /** Bullets in a bomber spread: 5 + half the level (rounded down), 11 from level 13. */
 export const bomberSpread = (L) => 5 + (fireLevel(L) >> 1);
 
+/**
+ * When an enemy in view with a clear line of fire may shoot. Drones wait 1.5 to 2.6 s after arriving and shoot only
+ * within DRONE_FIRE_RANGE of the rocket. Bombers fire their first spread the moment they are in view with a clear
+ * line, at any distance (S, 2026-12-19: they used to wait 2 to 3 s and come within range first, often 3 to 9 s).
+ */
+export const DRONE_FIRE_RANGE = 650;
+export const BOMBER_FIRST_SHOT = 0;
+export const inFireRange = (type, d) => type === 'bomber' || d < DRONE_FIRE_RANGE;
+
 /** Bomber hit points: 10 + L (it was 10 + 2L), so 23 from level 13. */
 export const bomberHp = (L) => 10 + hpLevel(L);
 
