@@ -170,29 +170,14 @@ describe('enemies', () => {
     expect(R.dartChargeSpeed(30)).toBe(810);
   });
 
-  it('counts 81 baubles in the game, in order', () => {
-    expect(R.TOTAL_BAUBLES).toBe(81);
-    expect(R.baubleOrdinal(1, 0)).toBe(0);
-    expect(R.baubleOrdinal(9, 0)).toBe(8);
-    expect(R.baubleOrdinal(9, 1)).toBe(9);
-    expect(R.baubleOrdinal(30, 5)).toBe(80);
-  });
-
-  it('shortens the gap between enemies linearly from 4 s at the first bauble to 2 s at the last', () => {
-    expect(R.spawnInterval(1, 0)).toBe(4);
-    expect(R.spawnInterval(30, R.baubleCount(30) - 1)).toBeCloseTo(2);
-    // every bauble is exactly one step shorter than the one before it, across level boundaries too
-    const step = 2 / (R.TOTAL_BAUBLES - 1);
-    let prev = null;
-    for (let L = 1; L <= R.TREE_SLOTS; L++) {
-      for (let b = 0; b < R.baubleCount(L); b++) {
-        const t = R.spawnInterval(L, b);
-        if (prev !== null) expect(prev - t).toBeCloseTo(step, 10);
-        prev = t;
-      }
+  it('shortens the gap between enemies linearly from 4 s on level 1 to 2 s on level 30', () => {
+    expect(R.spawnInterval(1)).toBe(4);
+    expect(R.spawnInterval(30)).toBeCloseTo(2);
+    // every level is exactly one step shorter than the one before it
+    for (let L = 2; L <= R.TREE_SLOTS; L++) {
+      expect(R.spawnInterval(L - 1) - R.spawnInterval(L)).toBeCloseTo(2 / 29, 10);
     }
-    expect(R.spawnInterval(13, 0)).toBeCloseTo(3.6);
-    expect(R.spawnInterval(30, 0)).toBeCloseTo(2.125);
+    expect(R.spawnInterval(16)).toBeCloseTo(4 - 30 / 29);
   });
 
   it('unlocks darts on level 2 and bombers on level 3', () => {
@@ -244,13 +229,9 @@ describe('enemy shooting', () => {
     expect(R.FIRE_LEVEL_CAP).toBe(13);
     expect(R.OUT_OF_VIEW_GAPS).toBe(1);
     expect(R.HOMING_INTERVAL_MULT).toBe(2);
-    expect(R.SPAWN_INTERVAL_MULT).toBe(1.5);
-    expect(R.SPAWN_MULT_FROM_CAP).toBe(3);
-    // regular shots (aim assist is not homing), laser and spread: 1x up to a cap of 2, 1.5x from 3
-    for (const w of [null, 'laser', 'spread']) {
-      expect([1, 2, 3, 6].map((c) => R.spawnIntervalMult(w, c))).toEqual([1, 1, 1.5, 1.5]);
-    }
-    expect([1, 2, 3, 6].map((c) => R.spawnIntervalMult('homing', c))).toEqual([2, 2, 2, 2]);
+    // regular shots (aim assist is not homing), laser and spread: 1x whatever the enemy cap; homing missiles 2x
+    for (const w of [null, 'laser', 'spread']) expect(R.spawnIntervalMult(w)).toBe(1);
+    expect(R.spawnIntervalMult('homing')).toBe(2);
     expect(R.enemyFireRate(1)).toBeCloseTo(1.07);
     expect(R.enemyFireRate(13)).toBeCloseTo(1.91);
     for (const L of [14, 16, 30]) {
