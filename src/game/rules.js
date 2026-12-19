@@ -173,49 +173,31 @@ export const dartAccel = (L) => 420 + Math.min(L, ACCEL_LEVEL_CAP) * 15;
 export const DART_CHARGE_MAX = 810;
 export const dartChargeSpeed = (L) => Math.min(DART_CHARGE_MAX, 630 + L * 20);
 
-/** Baubles in the whole game (levels 1-30): 81. */
-export const TOTAL_BAUBLES = Array.from({ length: TREE_SLOTS }, (_, i) => baubleCount(i + 1)).reduce(
-  (a, b) => a + b,
-  0,
-);
-
-/** Position of bauble i (0-based) of level L among all the game's baubles, 0 for the first, TOTAL_BAUBLES - 1 for the last. */
-export const baubleOrdinal = (L, i) => {
-  let n = 0;
-  for (let l = 1; l < L; l++) n += baubleCount(l);
-  return n + i;
-};
-
 /**
- * Spawn interval ramp (seconds; S, 2026-12-19): 4 s at the game's first bauble (level 1), falling linearly with every
- * bauble to 2 s at the last bauble of level 30. It depends only on the bauble, so it never jumps back up from one bauble
- * or level to the next, and it stays the same while a bauble's generators fall. Arrivals use it times spawnIntervalMult.
+ * Spawn interval ramp (seconds; S, 2026-12-19): 4 s on level 1, falling linearly with the level to 2 s on level 30
+ * (2/29 s shorter each level). Every bauble of a level uses the same interval, and destroying generators does not change
+ * it, so it never jumps back up. Arrivals use it times spawnIntervalMult.
  */
 export const SPAWN_INTERVAL_START = 4;
 export const SPAWN_INTERVAL_END = 2;
 
-/** Spawn interval (before the random +-20%) at bauble i (0-based) of level L: 4 s at the first, 2 s at the last. */
-export const spawnInterval = (L, i) =>
+/** Spawn interval (before the random +-20%) on level L: 4 s on level 1, 2 s on level 30. */
+export const spawnInterval = (L) =>
   SPAWN_INTERVAL_START -
-  (clamp(baubleOrdinal(L, i), 0, TOTAL_BAUBLES - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_END)) /
-    (TOTAL_BAUBLES - 1);
+  ((clamp(L, 1, TREE_SLOTS) - 1) * (SPAWN_INTERVAL_START - SPAWN_INTERVAL_END)) / (TREE_SLOTS - 1);
 
 /** An enemy out of view for this fraction of the spawn interval leaves and counts as missing. */
 export const OUT_OF_VIEW_GAPS = 1;
 
 /**
- * Enemies arrive one at a time, one spawn interval apart while the enemy cap is 1 or 2, and SPAWN_INTERVAL_MULT
- * intervals apart once the cap is SPAWN_MULT_FROM_CAP or more (regular shots, laser or spread shot; aim assist is not
- * homing). With homing missiles the wait is always HOMING_INTERVAL_MULT intervals and the missing enemies all arrive
- * at once.
+ * Enemies arrive one at a time, one spawn interval apart, whatever the enemy cap (regular shots, laser or spread shot;
+ * aim assist is not homing; S, 2026-12-19: the 1.5x from a cap of 3 is gone). With homing missiles the wait is
+ * HOMING_INTERVAL_MULT intervals and the missing enemies all arrive at once.
  */
-export const SPAWN_INTERVAL_MULT = 1.5;
-export const SPAWN_MULT_FROM_CAP = 3;
 export const HOMING_INTERVAL_MULT = 2;
 
-/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots) and the enemy cap. */
-export const spawnIntervalMult = (weapon, cap) =>
-  weapon === 'homing' ? HOMING_INTERVAL_MULT : cap >= SPAWN_MULT_FROM_CAP ? SPAWN_INTERVAL_MULT : 1;
+/** Spawn interval multiplier for the weapon power-up the rocket carries (null for regular shots). */
+export const spawnIntervalMult = (weapon) => (weapon === 'homing' ? HOMING_INTERVAL_MULT : 1);
 
 /** Enemy shooting stops growing after level 13, like hit points: levels 14-30 shoot like level 13. */
 export const FIRE_LEVEL_CAP = 13;

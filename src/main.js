@@ -1862,13 +1862,13 @@ function updateStation(s, dt) {
     }
   }
   const done = s.total - s.gens.filter((q) => q.hp > 0).length;
-  // one spawn clock. Enemies arrive one at a time, an interval apart (1.5 from a cap of 3); while the rocket carries
+  // one spawn clock. Enemies arrive one at a time, an interval apart; while the rocket carries
   // homing missiles the clock runs two intervals from the moment the cap is not full and then tops up at once
   if (s.gapRoll === undefined) s.gapRoll = rand(0.8, 1.2);
-  const interval = spawnInterval(G.level, G.si) * s.gapRoll,
+  const interval = spawnInterval(G.level) * s.gapRoll,
     topUp = P.weapon === 'homing',
     cap = enemyCap(G.level),
-    gap = interval * spawnIntervalMult(P.weapon, cap);
+    gap = interval * spawnIntervalMult(P.weapon);
   // picking up or losing a weapon mid-wait keeps the time already waited
   if (s.spawnGap !== undefined && s.spawnGap !== gap) s.spawnT = Math.max(0, s.spawnT + gap - s.spawnGap);
   s.spawnGap = gap;
@@ -1891,7 +1891,7 @@ function updateStation(s, dt) {
   if (s.spawnT <= 0 && !nova) {
     s.gapRoll = rand(0.8, 1.2);
     s.spawnGap = undefined;
-    s.spawnT = spawnInterval(G.level, G.si) * s.gapRoll * spawnIntervalMult(P.weapon, cap);
+    s.spawnT = spawnInterval(G.level) * s.gapRoll * spawnIntervalMult(P.weapon);
     let bombers = live.filter((e) => e.type === 'bomber').length,
       drones = live.filter((e) => e.type === 'drone').length;
     const placed = [];
