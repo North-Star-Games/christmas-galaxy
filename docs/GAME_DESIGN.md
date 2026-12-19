@@ -24,14 +24,18 @@ and its tests together, and update this page.
 
 - No inertia: the rocket flies where it points at a speed set by the engine power and stops when released (rocket speed
   420). Enemies follow the same movement rules, for fairness.
-- **Shield:** 6 points (red baubles in the HUD). No regeneration and no pickups; +1 for each bauble freed, +1 for each shield
+- **Shield and star nova caps follow the tree** (S, 2026-12-19): the rocket holds at most 3 shield points and 3
+  star novas on the first two tree rows (levels 1-15), 4 on the next two (16-26) and 6 on the top rows (27-30). A
+  level starts with a full shield at its cap; carried-over shield and novas above the cap are cut down to it, and gains
+  never go above it (a nova earned at the cap is lost).
+- **Shield:** up to 6 points (red baubles in the HUD; see the caps above). No regeneration and no pickups; +1 for each bauble freed, +1 for each shield
   bubble brought down (S, 2026-12-18) and +1 more for finishing the level. The shield carries over to the next level; replaying or restarting a level uses the shield the
   level began with.
 - **One rocket per attempt:** a destroyed rocket is game over. There are 3 continues for the whole game (a continue
   restarts the current level with a full shield); after that, restart from level 1 or the checkpoint. The run is saved,
   so reloading the page can't refill continues.
 - Hits show a big red growing and fading ring around the rocket and a red flash at the screen edges.
-- **Star nova** (special weapon): start with 3, +1 for every 3 baubles freed in the game. A huge shockwave from the
+- **Star nova** (special weapon): start with 3, +1 for every 3 baubles freed in the game (up to the cap above). A huge shockwave from the
   rocket wipes out the enemies and enemy shots it touches (the rest are destroyed when it ends) and gives the same 1.1 s
   of invincibility as a hit.
 - **Aim assist:** regular shots bend slightly toward the target nearest their line of fire (an enemy, a shield generator

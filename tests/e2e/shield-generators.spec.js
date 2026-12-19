@@ -60,7 +60,7 @@ test('from the second tree row, shield generators protect a generator until they
   const shields = await game(page, () => {
     const b = window.__bauble,
       s = b.stations[0];
-    b.P.shield = 3;
+    b.P.shield = 2; // below the 3-point cap of the first two tree rows
     const seen = [];
     for (const w of s.wards) {
       b.killWard(s, w);
@@ -68,7 +68,7 @@ test('from the second tree row, shield generators protect a generator until they
     }
     return seen;
   });
-  expect(shields).toEqual([3, 3, 4]);
+  expect(shields).toEqual([2, 2, 3]);
   await shootAt(page, gi);
   await expect
     .poll(() =>

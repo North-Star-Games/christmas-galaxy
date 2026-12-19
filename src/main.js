@@ -27,7 +27,6 @@ import {
   dartHp,
   STARTING_CONTINUES,
   STARTING_NOVAS,
-  MAX_SHIELD,
   HIT_INVINCIBILITY,
   GENERATOR_SCORE,
   WARD_SCORE,
@@ -37,6 +36,9 @@ import {
   isRowEnd,
   checkpointAfter,
   earnsNova,
+  gainNovas,
+  maxNovas,
+  maxShield,
   gainShield,
   shieldAfterHit,
   baubleScore,
@@ -656,8 +658,8 @@ const P = {
   aimA: 0,
   th: 0,
   r: 14,
-  shield: MAX_SHIELD,
-  maxShield: MAX_SHIELD,
+  shield: maxShield(1),
+  maxShield: maxShield(1),
   inv: 0,
   fireT: 0,
   dead: false,
@@ -858,8 +860,10 @@ const genR = (gn) => (guardedGen(gn) ? BUBBLE_R : GEN_R);
 const liveWards = (s) => s.wards.filter((w) => w.hp > 0 && w.host.hp > 0);
 const ST = () => stations[G.si];
 
-function startLevel(L, shield = P.maxShield) {
+function startLevel(L, shield = maxShield(L)) {
+  P.maxShield = maxShield(L); // the caps follow the tree row (3, 4 or 6)
   G.shield0 = shield = clamp(shield | 0, 1, P.maxShield);
+  G.bombs = Math.min(G.bombs, maxNovas(L));
   G.bombs0 = G.bombs;
   G.freed0 = G.freedTotal;
   nova = null;
@@ -1640,7 +1644,7 @@ function gameOver() {
       level: G.level,
       continues: n,
       score: G.score0,
-      shield: P.maxShield,
+      shield: maxShield(G.level),
       bombs: G.bombs0,
       freed: G.freed0,
       pending: true,
@@ -1669,7 +1673,7 @@ function useContinue() {
   G.score = G.score0;
   G.bombs = G.bombs0;
   G.freedTotal = G.freed0;
-  startLevel(G.level, P.maxShield);
+  startLevel(G.level, maxShield(G.level));
 }
 function newGame(from = 1) {
   initAudio();
@@ -2278,8 +2282,8 @@ function freeBall(s) {
   G.phase = 'freeing';
   G.phaseT = 0;
   G.freedTotal++;
-  if (earnsNova(G.freedTotal)) {
-    G.bombs++;
+  if (earnsNova(G.freedTotal) && G.bombs < maxNovas(G.level)) {
+    G.bombs = gainNovas(G.bombs, 1, maxNovas(G.level));
     popText(P.x, P.y - 80, 'Star nova +1', '#ffe48a');
   }
   for (let i = 0; i < 90; i++) {
