@@ -34,7 +34,7 @@ test.describe('Bauble rescue', () => {
         continues: b.G.continues,
       };
     });
-    expect(s).toEqual({ level: 1, baubles: 1, gens: 3, shield: 3, novas: 3, continues: 3 });
+    expect(s).toEqual({ level: 1, baubles: 1, gens: 3, shield: 3, novas: 1, continues: 3 });
     await page.waitForTimeout(1000);
     expect(errors).toEqual([]);
   });
@@ -223,7 +223,7 @@ test.describe('Bauble rescue', () => {
     await expect(page.locator('#winTitle')).toHaveText('Level 1 cleared!');
     await expect(page.locator('#nextBtn')).toHaveText('Level 2');
     const run = await game(page, () => JSON.parse(localStorage.getItem('bauble-run')));
-    expect(run).toMatchObject({ level: 2, continues: 3, bombs: 3, freed: 1 });
+    expect(run).toMatchObject({ level: 2, continues: 3, bombs: 1, freed: 1 });
     await page.reload();
     await expect(page.locator('#playBtn')).toHaveText('Resume level 2');
     expect(errors).toEqual([]);

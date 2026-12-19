@@ -861,7 +861,7 @@ const liveWards = (s) => s.wards.filter((w) => w.hp > 0 && w.host.hp > 0);
 const ST = () => stations[G.si];
 
 function startLevel(L, shield = maxShield(L)) {
-  P.maxShield = maxShield(L); // the caps follow the tree row (3, 4 or 6)
+  P.maxShield = maxShield(L); // the caps follow the tree section (shield 3, 4 or 6; novas 1, 2 or 3)
   G.shield0 = shield = clamp(shield | 0, 1, P.maxShield);
   G.bombs = Math.min(G.bombs, maxNovas(L));
   G.bombs0 = G.bombs;
